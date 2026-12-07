@@ -153,6 +153,16 @@ export default {
             return Array.isArray(response) ? response : response?.values || [];
         };
 
+        const countryLayout = () => {
+            const { countryLayoutSize = '100%', countryFontSize = 10 } = props.appearance;
+            const width = chart.getWidth();
+            const height = chart.getHeight();
+            return {
+                layoutSize: typeof countryLayoutSize === 'function' ? countryLayoutSize(width, height) : countryLayoutSize,
+                label: { fontSize: typeof countryFontSize === 'function' ? countryFontSize(width, height) : countryFontSize }
+            };
+        };
+
         const createOption = (route, geo, suppliedValues) => {
             const values = normalizeValues(geo, suppliedValues);
             const maxValue = Math.max(...values.map(item => Number(item.value) || 0), 1);
@@ -161,11 +171,24 @@ export default {
                 countryZoom = 1.2,
                 countryLayoutCenter = ['50%', '50%'],
                 countryAspectScale = .75,
-                countryFontSize = 10,
+                countryCenter = [104.3, 34.4],
+                countryBoundingCoords,
                 countryLabelFormatter,
+                labelStyle = {},
+                southChinaSeaInsetStyle,
                 borderColor = 'rgba(0,180,255,.4)',
                 borderWidth = .8
             } = props.appearance;
+            const layout = isCountry ? countryLayout() : { layoutSize: '90%', label: { fontSize: 12 } };
+            if (isCountry && southChinaSeaInsetStyle) {
+                values.push({
+                    name: '南海诸岛',
+                    label: { show: false },
+                    itemStyle: southChinaSeaInsetStyle,
+                    emphasis: { label: { show: false }, itemStyle: southChinaSeaInsetStyle },
+                    tooltip: { show: false }
+                });
+            }
             return {
                 animationDurationUpdate: 450,
                 tooltip: {
@@ -188,18 +211,20 @@ export default {
                     map: route.mapName,
                     roam: true,
                     aspectScale: isCountry ? countryAspectScale : .75,
-                    center: isCountry ? [104.3, 34.4] : getGeoBoundsCenter(geo),
+                    center: isCountry ? countryCenter : getGeoBoundsCenter(geo),
+                    boundingCoords: isCountry ? countryBoundingCoords : undefined,
                     zoom: isCountry ? countryZoom : .9,
                     layoutCenter: isCountry ? countryLayoutCenter : ['50%', '46%'],
-                    layoutSize: isCountry ? '100%' : '90%',
+                    layoutSize: layout.layoutSize,
                     scaleLimit: { min: .8, max: 4 },
                     label: {
                         show: true,
                         color: '#f5fbff',
-                        fontSize: isCountry ? countryFontSize : 12,
+                        ...layout.label,
                         formatter: isCountry ? countryLabelFormatter : undefined,
                         textShadowColor: '#024d79',
-                        textShadowBlur: 3
+                        textShadowBlur: 3,
+                        ...labelStyle
                     },
                     itemStyle: {
                         areaColor: '#0d2b5e',
@@ -296,7 +321,13 @@ export default {
         };
 
         const resize = () => {
-            if (chart && !chart.isDisposed()) chart.resize();
+            if (!chart || chart.isDisposed()) return;
+            chart.resize();
+            const { countryLayoutSize, countryFontSize } = props.appearance;
+            if (currentGeo && routes[routes.length - 1]?.level === 'country' &&
+                (typeof countryLayoutSize === 'function' || typeof countryFontSize === 'function')) {
+                chart.setOption({ series: [countryLayout()] });
+            }
         };
 
         const reset = () => {

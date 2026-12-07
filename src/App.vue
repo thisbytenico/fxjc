@@ -36,7 +36,7 @@
                 </el-menu>
             </el-aside> -->
             <el-container class="content">
-                <Header />
+                <Header v-if="!route.meta.standaloneDashboard" />
                 <div
                     class="main"
                     :class="{ 'main--dashboard': isDashboard }"
@@ -94,7 +94,8 @@ export default {
         const route = useRoute();
         // console.log('route.meta.breadcrumbsName',route.meta)
         const breadcrumbsName = computed(() => route.meta.breadcrumbsName);
-        const isDashboard = computed(() => ['/dataAnalysis', '/regulatory', '/regulatory/legacy', '/enforcement', '/monitoring-dashboard'].includes(route.path));
+        const isDashboard = computed(() => route.meta.standaloneDashboard ||
+            ['/dataAnalysis', '/regulatory', '/regulatory/legacy', '/enforcement', '/monitoring-dashboard'].includes(route.path));
 
         const store = useStore();
         const g_loading = computed(() => store.state.loading);
@@ -171,6 +172,7 @@ export default {
             state,
             g_loading,
             locale,
+            route,
             breadcrumbsName,
             isDashboard,
             menuSelect

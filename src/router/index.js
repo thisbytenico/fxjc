@@ -6,7 +6,7 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: '/dataAnalysis'
+      redirect: '/subjectInfo'
     },
     {
       path: '/home',
@@ -36,6 +36,12 @@ const router = createRouter({
       name: 'monitoringDashboard',
       meta:{breadcrumbsName:'监测业务'},
       component: () => import('../views/monitoringDashboard/index.vue')
+    },
+    {
+      path: '/subjectInfo',
+      name: 'subjectInfo',
+      meta: { breadcrumbsName: '主体信息', standaloneDashboard: true },
+      component: () => import('../views/subjectInfo/index.vue')
     },
     {
       path: '/dataAnalysis',
