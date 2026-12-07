@@ -1,41 +1,18 @@
 <template>
     <section ref="panel" class="subject-panel" :aria-label="title">
         <h2>{{ title }}</h2>
-        <button
-            v-if="fullscreenSupported"
-            type="button"
-            class="panel-expand"
-            :aria-label="fullscreen ? `退出${title}全屏` : `全屏查看${title}`"
-            :title="fullscreen ? '退出全屏' : '全屏查看'"
-            @click="toggleFullscreen"
-        ><ElIcon><FullScreen /></ElIcon></button>
+        <FullscreenButton class="panel-expand" :target="panel" :label="title" />
         <slot />
     </section>
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { FullScreen } from '@element-plus/icons-vue';
+import { ref } from 'vue';
+import FullscreenButton from './FullscreenButton.vue';
 
 defineProps({ title: { type: String, required: true } });
 
 const panel = ref(null);
-const fullscreen = ref(false);
-const fullscreenSupported = document.fullscreenEnabled;
-const updateFullscreen = () => {
-    fullscreen.value = document.fullscreenElement === panel.value;
-};
-const toggleFullscreen = async () => {
-    try {
-        if (fullscreen.value) await document.exitFullscreen();
-        else await panel.value.requestFullscreen();
-    } catch {
-        updateFullscreen();
-    }
-};
-
-onMounted(() => document.addEventListener('fullscreenchange', updateFullscreen));
-onBeforeUnmount(() => document.removeEventListener('fullscreenchange', updateFullscreen));
 </script>
 
 <style scoped>
@@ -91,25 +68,9 @@ h2 {
 }
 
 .panel-expand {
-    position: absolute;
-    z-index: 5;
-    top: .35em;
-    right: .4em;
-    display: grid;
-    width: 1.4em;
-    height: 1.4em;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    color: #0ca4ef;
-    background: transparent;
-    font: inherit;
-    font-size: 1.2em;
-    cursor: pointer;
+    top: clamp(6px, .52vw, 10px);
+    right: clamp(6px, .52vw, 10px);
 }
-
-.panel-expand:hover { color: #82efff; }
-.panel-expand:focus-visible { outline: 1px solid #82efff; }
 
 .subject-panel:fullscreen {
     padding-top: 2em;

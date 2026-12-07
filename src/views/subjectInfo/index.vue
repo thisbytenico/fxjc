@@ -7,6 +7,7 @@
                 <RouterLink class="nav-item" :to="{ name: 'dataAnalysis' }">业务信息</RouterLink>
                 <button class="nav-item" type="button" disabled title="共享信息暂未开放">共享信息</button>
             </nav>
+            <FullscreenButton class="screen-expand" :target="screen" label="主体信息大屏" />
         </header>
 
         <main class="subject-grid" :aria-busy="loading">
@@ -102,6 +103,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import * as echarts from 'echarts';
 import RegionDrilldownMap from '@/components/Business/RegionDrilldownMap.vue';
 import { getSubjectInfoDashboard } from '@/y_api/subjectInfo';
+import FullscreenButton from './FullscreenButton.vue';
 import SubjectPanel from './SubjectPanel.vue';
 import { industryOption, rankingOption, registrationColors, registrationTypeOption, trendOption } from './charts';
 
