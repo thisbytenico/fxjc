@@ -1,5 +1,5 @@
-import { http } from '@/utils/ajax';
-import { SUBJECT_INFO_DASHBOARD_API, USE_SUBJECT_INFO_MOCK } from '@/config/subjectInfo';
+import ajax from '@/utils/ajax';
+import { SUBJECT_INFO_API, USE_SUBJECT_INFO_MOCK } from '@/config/subjectInfo';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const provinceCounts = {
@@ -78,27 +78,128 @@ const mockDashboard = ({ adcode, level, name, regionNames }) => {
     };
 };
 
-const isCountList = list => Array.isArray(list) && list.every(item =>
-    typeof item?.name === 'string' && Number.isFinite(item.value)
-);
+const regionParams = { province: 'provinceCode', city: 'cityCode', district: 'countyCode', town: 'townCode' };
+const municipalityCities = {
+    '110000': ['110100', '110200'],
+    '120000': ['120100', '120200'],
+    '310000': ['310100', '310200'],
+    '500000': ['500100', '500200']
+};
+const provinceAliases = {
+    新疆维吾尔自治区: '新疆',
+    广西壮族自治区: '广西',
+    宁夏回族自治区: '宁夏',
+    新疆生产建设兵团: '新疆兵团'
+};
+const provinceName = name => provinceAliases[name] ??
+    name.replace(/(?:特别行政区|自治区|省|市)$/, '');
+const localityName = name => name.replace(/(?:地区|[市区县])$/, '');
 
-// GET ?adcode=100000&level=country. 各级区域返回与 nationalDashboard 相同的结构，
-// 数组项为 { name, value }，地图名称与 GeoJSON 一致，growthRate 的单位为百分比。
-export const getSubjectInfoDashboard = async (region) => {
-    if (USE_SUBJECT_INFO_MOCK) return mockDashboard(region);
+const getRegionParams = region => {
+    const params = {};
+    for (const { level, adcode } of region.routes ?? [region]) {
+        if (!adcode || !regionParams[level]) continue;
+        const code = String(adcode);
+        // 直辖市地图和部分省直辖区域直接包含区县边界。
+        if (level === 'city' && !code.endsWith('00')) {
+            params.cityCode = code.slice(0, 4) + '00';
+            params.countyCode = code;
+        } else {
+            params[regionParams[level]] = code;
+        }
+    }
+    return params;
+};
 
-    const { adcode, level } = region;
-    const response = await http.get(SUBJECT_INFO_DASHBOARD_API, { params: { adcode, level } });
-    const data = response?.data ?? response;
-    if ((response?.code != null && Number(response.code) !== 200) ||
-        !Number.isFinite(data?.overview?.total) ||
-        !Number.isFinite(data?.certifications?.total) ||
-        !Number.isFinite(data?.registrationTrend?.growthRate) ||
-        ![
-            data?.overview?.industries, data?.overview?.registrationTypes, data?.certifications?.types,
-            data?.registrationTrend?.points, data?.regionalRanking, data?.map?.values
-        ].every(isCountList)) {
-        throw new Error(response?.msg || '主体信息接口返回的数据格式不正确');
+const get = (url, data) => ajax.get({ url, data: { ...data }, loading: false, showMsg: false });
+const getCounts = async (url, params, label) => {
+    const { code, data, msg } = await get(url, params) ?? {};
+    if (Number(code) !== 200 || !data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error(msg || `${label}加载失败`);
     }
     return data;
+};
+const collectCounts = (data, fields) => Object.entries(fields).map(([key, name]) => ({
+    name,
+    value: Number(data[key] ?? 0)
+}));
+
+const getAreaCounts = async (region, params) => {
+    const cityCodes = region.level === 'province' ? municipalityCities[params.provinceCode] : null;
+    const areaParams = cityCodes ? cityCodes.map(cityCode => ({ ...params, cityCode })) : [params];
+    const areas = await Promise.all(areaParams.map(query => getCounts(SUBJECT_INFO_API.area, query, '主体地区排行')));
+    const nameForRanking = region.level === 'country' ? provinceName : name => name;
+    return areas.flatMap(area => Object.entries(area).map(([name, value]) => ({
+        name: nameForRanking(name),
+        value: Number(value ?? 0)
+    }))).sort((left, right) => right.value - left.value);
+};
+
+const getMapValues = (region, regionalRanking, total) => {
+    if (region.regionNames?.length === 1 && region.regionNames[0] === region.name) {
+        return [{ name: region.name, value: total }];
+    }
+    if (!region.regionNames) return regionalRanking;
+
+    const mapNames = new Set(region.regionNames);
+    const namesByLocality = new Map(region.regionNames.map(name => [localityName(name), name]));
+    return regionalRanking.map(item => ({
+        ...item,
+        name: mapNames.has(item.name) ? item.name : namesByLocality.get(localityName(item.name)) ?? item.name
+    })).filter(item => mapNames.has(item.name));
+};
+
+const regionMenus = new Map();
+const loadRegionMenu = code => {
+    if (!regionMenus.has(code)) {
+        const request = get(SUBJECT_INFO_API.regionMenu, { regionId: code, delFlag: 'N' }).then(entries => {
+            if (!Array.isArray(entries)) throw new Error('行政区划代码加载失败');
+            return entries;
+        }).catch(error => {
+            regionMenus.delete(code);
+            throw error;
+        });
+        regionMenus.set(code, request);
+    }
+    return regionMenus.get(code);
+};
+
+export const resolveSubjectRegionCode = async ({ current, name, adcode }) => {
+    if (current.level === 'country') return adcode;
+
+    const cityCodes = municipalityCities[current.adcode];
+    const parentCodes = cityCodes ?? [current.adcode];
+    const entries = (await Promise.all(parentCodes.map(loadRegionMenu))).flat();
+    const match = entries.find(entry => entry.text === name) ??
+        entries.find(entry => localityName(entry.text) === localityName(name));
+    return match?.regionCode || match?.id || adcode;
+};
+
+export const getSubjectInfoDashboard = async region => {
+    if (USE_SUBJECT_INFO_MOCK) return mockDashboard(region);
+
+    const params = getRegionParams(region);
+    const [overview, certifications, regionalRanking] = await Promise.all([
+        getCounts(SUBJECT_INFO_API.overview, params, '主体基本情况'),
+        getCounts(SUBJECT_INFO_API.certifications, params, '认证主体情况'),
+        getAreaCounts(region, params)
+    ]);
+    const total = Number(overview.all ?? 0);
+    const types = collectCounts(certifications, {
+        nssp: '绿色食品',
+        yjcp: '有机产品',
+        mtyxncp: '名特优新',
+        lhnygf: '良好农业'
+    });
+    return {
+        overview: {
+            total,
+            industries: collectCounts(overview, { planting: '种植业相关', husbandry: '畜牧业相关', fishery: '渔业相关' }),
+            registrationTypes: collectCounts(overview, { enterprise: '企业', cooperative: '农民专业合作社', naturalPerson: '自然人' })
+        },
+        certifications: { total: types.reduce((sum, item) => sum + item.value, 0), types },
+        registrationTrend: null,
+        regionalRanking,
+        map: { values: getMapValues(region, regionalRanking, total) }
+    };
 };

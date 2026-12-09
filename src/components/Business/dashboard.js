@@ -30,7 +30,7 @@ export const useRegionalDashboard = (getDashboard, errorText) => {
         }
     };
 
-    const regionKey = ({ level, adcode }) => `${level}:${adcode}`;
+    const regionKey = ({ level, adcode, name }) => `${level}:${adcode || name}`;
     const loadMapRegion = async region => {
         const key = regionKey(region);
         if (!regions.has(key)) {
@@ -72,13 +72,15 @@ export const useDashboardCharts = (screen, dashboard, chartConfigs, filterSource
             const container = element.value;
             if (!container?.clientWidth || !container.clientHeight) continue;
 
+            const chartOption = option(dashboard.value, scale, container.clientWidth, container.clientHeight);
+            if (!chartOption) continue;
             let chart = charts.get(container);
             if (chart) chart.resize();
             else {
                 chart = echarts.init(container);
                 charts.set(container, chart);
             }
-            chart.setOption(option(dashboard.value, scale, container.clientWidth, container.clientHeight), true);
+            chart.setOption(chartOption, true);
         }
     };
 

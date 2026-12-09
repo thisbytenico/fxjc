@@ -33,6 +33,7 @@
                     :national="nationalDashboard"
                     :dashboard="dashboard"
                     :load-region-data="loadMapRegion"
+                    :resolve-region-code="resolveRegionCode"
                     :error-message="loadError"
                     loading-message="主体信息加载中…"
                     @route-change="handleMapRouteChange"
@@ -42,9 +43,10 @@
 
             <DashboardPanel title="主体注册趋势" class="trend-panel">
                 <div class="trend-body panel-body">
-                    <p class="trend-summary" v-if="dashboard">
+                    <p class="trend-summary" v-if="dashboard?.registrationTrend">
                         近3年主体累计数量{{ growthDescription }}<strong>{{ growthPercent }}</strong>
                     </p>
+                    <p v-else-if="dashboard" class="trend-empty" role="status">暂无注册趋势数据</p>
                     <div ref="trendChart" class="dashboard-chart" role="img" aria-label="主体注册趋势折线图"></div>
                 </div>
             </DashboardPanel>
@@ -83,7 +85,8 @@
 import { computed, ref } from 'vue';
 import DashboardMap from '@/components/Business/DashboardMap.vue';
 import { formatNumber, useDashboardCharts, useRegionalDashboard } from '@/components/Business/dashboard';
-import { getSubjectInfoDashboard } from '@/y_api/subjectInfo';
+import { USE_SUBJECT_INFO_MOCK } from '@/config/subjectInfo';
+import { getSubjectInfoDashboard, resolveSubjectRegionCode } from '@/y_api/subjectInfo';
 import DashboardHeader from '@/components/Business/DashboardHeader.vue';
 import DashboardPanel from '@/components/Business/DashboardPanel.vue';
 import { rankingOption } from '@/components/Business/chartOptions';
@@ -94,13 +97,14 @@ const industryChart = ref(null);
 const registrationChart = ref(null);
 const trendChart = ref(null);
 const rankingChart = ref(null);
+const resolveRegionCode = USE_SUBJECT_INFO_MOCK ? null : resolveSubjectRegionCode;
 const growthDescription = computed(() => {
-    const rate = dashboard.value?.registrationTrend.growthRate;
+    const rate = dashboard.value?.registrationTrend?.growthRate;
     if (rate > 0) return '稳步上涨';
     return rate < 0 ? '下降' : '保持稳定';
 });
 const growthPercent = computed(() => {
-    const rate = dashboard.value?.registrationTrend.growthRate;
+    const rate = dashboard.value?.registrationTrend?.growthRate;
     return rate ? `${formatNumber(Math.abs(rate))}%` : '';
 });
 const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange } =
@@ -109,7 +113,7 @@ const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard,
 const chartConfigs = [
     [industryChart, (data, scale) => industryOption(data.overview.industries, scale)],
     [registrationChart, data => registrationTypeOption(data.overview.registrationTypes)],
-    [trendChart, (data, scale) => trendOption(data.registrationTrend.points, scale)],
+    [trendChart, (data, scale) => data.registrationTrend && trendOption(data.registrationTrend.points, scale)],
     [rankingChart, (data, scale, width) => rankingOption(data.regionalRanking, width, scale)]
 ];
 useDashboardCharts(screen, dashboard, chartConfigs);

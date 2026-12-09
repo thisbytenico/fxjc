@@ -39,6 +39,7 @@ export default {
     props: {
         data: { type: Array, default: () => [] },
         loadRegionData: { type: Function, default: null },
+        resolveRegionCode: { type: Function, default: null },
         colors: {
             type: Array,
             default: () => ['#0d2b5e', '#0e4a8e', '#1565c0', '#1976d2', '#42a5f5', '#64b5f6']
@@ -278,6 +279,7 @@ export default {
                 });
             } catch (error) {
                 if (activeRequest !== requestId || destroyed) return;
+                currentGeo = null;
                 errorMessage.value = error.message || '地图数据加载失败';
                 emit('error', error);
             } finally {
@@ -285,7 +287,7 @@ export default {
             }
         };
 
-        const drillMap = params => {
+        const drillMap = async params => {
             if (loading.value || !params?.name || !currentGeo) return;
             const current = routes[routes.length - 1];
             emit('region-click', {
@@ -298,14 +300,33 @@ export default {
             const feature = (currentGeo.features || []).find(item => (item.properties || {}).name === params.name);
             if (!feature) return;
             const featureProps = feature.properties || {};
-            const adcode = String(featureProps.adcode || feature.id || '');
             if (current.level === 'country' && !PROVINCE_FILES[featureProps.name]) return;
+            let adcode = String(featureProps.adcode || feature.id || '');
+            if (props.resolveRegionCode) {
+                const activeRequest = ++requestId;
+                loading.value = true;
+                errorMessage.value = '';
+                try {
+                    adcode = await props.resolveRegionCode({ current, name: featureProps.name, adcode });
+                    if (destroyed || activeRequest !== requestId) return;
+                    if (!adcode) throw new Error(`未找到${featureProps.name}的行政区划代码`);
+                    adcode = String(adcode);
+                } catch (error) {
+                    if (!destroyed && activeRequest === requestId) {
+                        errorMessage.value = error.message || '行政区划代码加载失败';
+                        emit('error', error);
+                    }
+                    return;
+                } finally {
+                    if (activeRequest === requestId) loading.value = false;
+                }
+            }
             const nextLevel = LEVEL_ORDER[LEVEL_ORDER.indexOf(current.level) + 1];
             const singleGeo = { type: 'FeatureCollection', features: [feature] };
             const route = {
                 level: nextLevel,
                 displayName: featureProps.name,
-                mapName: `${nextLevel}-${adcode}`,
+                mapName: `${nextLevel}-${adcode || featureProps.name}`,
                 adcode,
                 fallbackGeo: singleGeo,
                 geo: nextLevel === 'district' ? singleGeo : undefined

@@ -4,6 +4,7 @@
             v-if="national"
             :data="national.map.values"
             :load-region-data="loadRegionData"
+            :resolve-region-code="resolveRegionCode"
             :colors="mapColors"
             :appearance="mapAppearance"
             :show-pedestal="false"
@@ -35,6 +36,7 @@ const props = defineProps({
     national: { type: Object, default: null },
     dashboard: { type: Object, default: null },
     loadRegionData: { type: Function, required: true },
+    resolveRegionCode: { type: Function, default: null },
     errorMessage: { type: String, default: '' },
     loadingMessage: { type: String, required: true },
     appearance: { type: Object, default: () => ({}) },

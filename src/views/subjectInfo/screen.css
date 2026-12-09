@@ -73,6 +73,15 @@
 
 .trend-summary strong { color: #06e5bd; font-weight: 400; }
 
+.trend-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: #c0cbd9;
+}
+
 .certification-body {
     gap: clamp(9px, 1.48vh, 20px);
     padding-top: clamp(29px, 5.19vh, 66px);
