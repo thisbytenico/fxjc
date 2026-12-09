@@ -53,7 +53,7 @@ h2 {
     z-index: 4;
     top: 0;
     left: 50%;
-    min-width: 8.1em;
+    min-width: var(--dashboard-panel-title-width, 8.1em);
     box-sizing: border-box;
     margin: 0;
     padding: .25em .55em .3em;

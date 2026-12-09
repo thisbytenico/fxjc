@@ -1,33 +1,7 @@
 import { graphic } from 'echarts';
+import { axisColor, fontFamily, gridColor, tooltip, xAxis, yAxis } from '@/components/Business/chartOptions';
 
 export const registrationColors = ['#08cc68', '#fff96a', '#2eabe9'];
-const fontFamily = 'Arial, "Microsoft YaHei", "PingFang SC", sans-serif';
-const gridColor = 'rgba(143, 166, 197, .21)';
-const axisColor = '#aab9c9';
-const formatCount = new Intl.NumberFormat('zh-CN');
-
-const tooltip = {
-    backgroundColor: 'rgba(4, 19, 44, .96)',
-    borderColor: '#4199cb',
-    textStyle: { color: '#f1f7ff' },
-    valueFormatter: value => formatCount.format(value)
-};
-
-const xAxis = (data, fontSize, options = {}) => ({
-    type: 'category',
-    data: data.map(item => item.name),
-    axisTick: { show: false },
-    axisLine: { lineStyle: { color: 'rgba(154, 175, 195, .45)' } },
-    axisLabel: { interval: 0, color: '#e5ecfa', fontSize, ...options }
-});
-
-const yAxis = (fontSize, options = {}) => ({
-    type: 'value',
-    axisLabel: { color: axisColor, fontSize },
-    axisLine: { show: false },
-    splitLine: { lineStyle: { color: gridColor } },
-    ...options
-});
 
 export const industryOption = (data, scale) => ({
     textStyle: { fontFamily },
@@ -105,44 +79,6 @@ export const trendOption = (data, scale) => {
                 color: new graphic.LinearGradient(0, 0, 0, 1, [
                     { offset: 0, color: 'rgba(43, 141, 169, .37)' },
                     { offset: 1, color: 'rgba(24, 124, 177, 0)' }
-                ])
-            }
-        }]
-    };
-};
-
-export const rankingOption = (data, width, scale) => {
-    const categoryWidth = (width - 42 * scale) / Math.max(data.length, 1);
-    const fontSize = Math.min(20 * scale, Math.max(9, categoryWidth * .55));
-    const longestName = Math.min(10, Math.max(0, ...data.map(item => item.name.length)));
-    return {
-        textStyle: { fontFamily },
-        tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
-        grid: {
-            left: 42 * scale,
-            right: 0,
-            top: 12 * scale,
-            bottom: Math.ceil(longestName * fontSize * .78 + 16 * scale)
-        },
-        xAxis: xAxis(data, fontSize, {
-            color: '#a1b0c3',
-            rotate: 48,
-            hideOverlap: true,
-            margin: 10 * scale,
-            width: fontSize * 10,
-            overflow: 'truncate'
-        }),
-        yAxis: yAxis(15 * scale, { min: 0, splitNumber: 5 }),
-        series: [{
-            type: 'bar',
-            data,
-            barWidth: Math.max(2, Math.min(12 * scale, categoryWidth * .34)),
-            showBackground: true,
-            backgroundStyle: { color: 'rgba(148, 162, 175, .24)' },
-            itemStyle: {
-                color: new graphic.LinearGradient(0, 0, 0, 1, [
-                    { offset: 0, color: '#69d0ef' },
-                    { offset: 1, color: '#315b70' }
                 ])
             }
         }]

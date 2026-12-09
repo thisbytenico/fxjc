@@ -1,0 +1,186 @@
+.business-screen {
+    --dashboard-header-height: min(5.68vw, 10.1vh);
+}
+
+.business-grid {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-areas:
+        "overview distribution labels"
+        "trace    distribution labels"
+        "scan     ranking      ranking";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 290fr) minmax(0, 285fr) minmax(0, 286fr);
+    gap: clamp(21px, 3.24vh, 46px) 1.04vw;
+    min-height: 0;
+    padding: clamp(9px, 1.39vh, 19px) 1.09vw clamp(12px, 2.13vh, 28px);
+}
+
+.overview-panel { grid-area: overview; }
+.trace-panel { grid-area: trace; }
+.scan-panel { grid-area: scan; }
+.distribution-panel { grid-area: distribution; }
+.labels-panel { grid-area: labels; }
+.ranking-panel { grid-area: ranking; }
+
+.distribution-panel,
+.ranking-panel { --dashboard-panel-title-width: 9.5em; }
+
+.distribution-panel {
+    --dashboard-map-location-top: 2.15em;
+    --dashboard-map-legend-top: 32.3%;
+    --dashboard-map-legend-bottom: 35.2%;
+}
+
+.business-panel-body {
+    padding: 0 1.05em;
+}
+
+.business-panel-body .dashboard-total {
+    --dashboard-metric-size: 2.05em;
+    gap: .25em;
+    padding-inline: .5em .75em;
+}
+
+.business-panel-body .dashboard-total strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+}
+
+.overview-body {
+    padding-top: 2.75em;
+    padding-bottom: .9em;
+    gap: 1.1em;
+}
+
+.industry-content {
+    display: flex;
+    flex: 1 1 0;
+    align-items: stretch;
+    gap: .35em;
+    min-height: 0;
+    padding-inline-start: .35em;
+}
+
+.industry-content .dashboard-chart { flex: 0 0 39%; }
+.industry-legend {
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+    gap: .7em;
+    margin: 0;
+    min-width: 0;
+    color: #f5f9ff;
+    font-size: .875em;
+    line-height: 1.35;
+}
+
+.industry-legend li { display: flex; align-items: center; gap: .25em; }
+.industry-legend i { flex: 0 0 .6em; height: .43em; }
+
+.product-body {
+    padding-block: 2.4em .85em;
+    gap: .65em;
+}
+
+.trace-panel {
+    --dashboard-metric-gradient: linear-gradient(#fff 28%, #fff59b 62%, #ddc336 91%);
+    --filter-accent: #fff164;
+}
+
+.scan-panel {
+    --dashboard-metric-gradient: linear-gradient(#f5fdff 29%, #97e6ff 59%, #52a9e3 91%);
+    --filter-accent: #59ddfb;
+}
+
+.product-heading {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25em .4em;
+}
+
+.industry-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6em;
+}
+
+.industry-filters button {
+    padding: .14em .5em;
+    border: 1px solid #b7c8e2;
+    border-radius: 2px;
+    color: #f1f7ff;
+    background: rgba(107, 140, 182, .3);
+    font: inherit;
+    font-size: .875em;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.industry-filters button:hover,
+.industry-filters button[aria-pressed="true"] {
+    color: var(--filter-accent);
+    border-color: var(--filter-accent);
+}
+
+.industry-filters button:focus-visible { outline: 1px solid #e7f7ff; outline-offset: 2px; }
+
+.labels-body {
+    padding-block: 2.75em 1.2em;
+    gap: 1.75em;
+}
+
+.label-block {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: .2em;
+    min-height: 0;
+}
+
+.label-block .dashboard-total { margin-bottom: .85em; }
+.label-block .dashboard-total span { min-width: 0; }
+
+.print-labels {
+    --dashboard-metric-gradient: linear-gradient(#f7fff9 30%, #affeae 64%, #68d97d 91%);
+}
+
+.print-certificates {
+    --dashboard-metric-gradient: linear-gradient(#f7ffff 28%, #93f2ff 59%, #53b9ed 90%);
+    --dashboard-metric-label-size: 1.16em;
+}
+
+.business-grid .ranking-body {
+    padding-top: .7em;
+}
+
+@media (max-width: 1300px) {
+    .product-heading h3 { font-size: 1.04em; }
+    .industry-filters { gap: .42em; }
+    .industry-filters button { padding-inline: .4em; }
+    .print-certificates { --dashboard-metric-label-size: 1.1em; }
+    .print-certificates .dashboard-total { --dashboard-metric-size: 1.9em; }
+}
+
+@media (max-height: 650px) {
+    .overview-body, .product-body, .labels-body { padding-top: 2.15em; }
+    .overview-body { gap: .65em; }
+    .label-block .dashboard-total { margin-bottom: .45em; }
+    .labels-body { gap: 1em; }
+}
+
+@media (max-width: 760px) {
+    .business-screen { overflow: auto; }
+    .business-grid {
+        flex: 0 0 auto;
+        grid-template-areas: "overview" "distribution" "trace" "scan" "labels" "ranking";
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 220px 315px 215px 215px 400px 240px;
+    }
+}

@@ -44,6 +44,12 @@ const router = createRouter({
       component: () => import('../views/subjectInfo/index.vue')
     },
     {
+      path: '/businessInfo',
+      name: 'businessInfo',
+      meta: { breadcrumbsName: '业务信息', standaloneDashboard: true },
+      component: () => import('../views/businessInfo/index.vue')
+    },
+    {
       path: '/dataAnalysis',
       name: 'dataAnalysis',
       meta:{breadcrumbsName:'数据分析'},
