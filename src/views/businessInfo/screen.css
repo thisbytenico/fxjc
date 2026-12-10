@@ -16,7 +16,11 @@
     padding: clamp(9px, 1.39vh, 19px) 1.09vw clamp(12px, 2.13vh, 28px);
 }
 
-.overview-panel { grid-area: overview; }
+.overview-panel {
+    grid-area: overview;
+    margin-block-start: 1.25em;
+}
+.overview-panel:fullscreen { margin-block-start: 0; }
 .trace-panel { grid-area: trace; }
 .scan-panel { grid-area: scan; }
 .distribution-panel { grid-area: distribution; }
@@ -50,10 +54,15 @@
 }
 
 .overview-body {
-    padding-top: 2.75em;
+    padding-top: 2.875em;
     padding-bottom: .9em;
-    gap: 1.1em;
+    padding-inline-end: 1.175em;
+    gap: .75em;
 }
+
+.overview-body .dashboard-total { --dashboard-metric-size: 2em; }
+.overview-body .dashboard-total span { font-weight: 400; }
+.overview-body .dashboard-total strong { letter-spacing: .01em; }
 
 .industry-content {
     display: flex;
@@ -64,13 +73,13 @@
     padding-inline-start: .35em;
 }
 
-.industry-content .dashboard-chart { flex: 0 0 39%; }
+.industry-content .dashboard-chart { flex: 0 0 37.5%; }
 .industry-legend {
     display: flex;
     flex-direction: column;
     align-self: center;
     gap: .7em;
-    margin: 0;
+    margin: 0 0 1.5em .5em;
     min-width: 0;
     color: #f5f9ff;
     font-size: .875em;
@@ -169,8 +178,8 @@
 }
 
 @media (max-height: 650px) {
-    .overview-body, .product-body, .labels-body { padding-top: 2.15em; }
-    .overview-body { gap: .65em; }
+    .product-body, .labels-body { padding-top: 2.15em; }
+    .overview-body { padding-top: 2.15em; gap: .55em; }
     .label-block .dashboard-total { margin-bottom: .45em; }
     .labels-body { gap: 1em; }
 }

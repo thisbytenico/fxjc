@@ -1,7 +1,8 @@
 import { graphic } from 'echarts';
 import { axisColor, fontFamily, gridColor, tooltip, xAxis, yAxis } from '@/components/Business/chartOptions';
 
-export const industryColors = ['#0fd389', '#ffa252', '#0ca9db'];
+const industryColors = ['#0fd389', '#ffa252', '#0ca9db'];
+export const industryLegendColors = [industryColors[0], '#fff96a', industryColors[2]];
 const productPalette = {
     yellow: { highlight: '#fff467', middle: '#d8b839', base: '#816023' },
     blue: { highlight: '#66e9ff', middle: '#2f86bb', base: '#1a418c' }
@@ -13,8 +14,8 @@ export const industryPieOption = (items, scale, size) => ({
     tooltip: { ...tooltip, trigger: 'item' },
     series: [{
         type: 'pie',
-        radius: Math.min(Math.round(59 * scale), Math.floor(size * .48)),
-        startAngle: 255,
+        radius: Math.min(Math.round(55 * scale), Math.floor(size * .48)),
+        startAngle: 249,
         clockwise: false,
         label: { show: false },
         stillShowZeroSum: false,

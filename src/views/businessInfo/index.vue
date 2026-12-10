@@ -14,7 +14,7 @@
                         <div ref="industryChart" class="dashboard-chart" role="img" aria-label="按行业统计业务数量饼图"></div>
                         <ul class="industry-legend">
                             <li v-for="(item, index) in dashboard?.overview.industries" :key="item.name">
-                                <i :style="{ backgroundColor: industryColors[index % industryColors.length] }" aria-hidden="true"></i>
+                                <i :style="{ backgroundColor: industryLegendColors[index % industryLegendColors.length] }" aria-hidden="true"></i>
                                 <span>{{ item.name }}：{{ item.value }}</span>
                             </li>
                         </ul>
@@ -92,7 +92,7 @@ import { rankingOption } from '@/components/Business/chartOptions';
 import { formatNumber, useDashboardCharts, useRegionalDashboard } from '@/components/Business/dashboard';
 import { BUSINESS_INDUSTRIES } from '@/config/businessInfo';
 import { getBusinessInfoDashboard } from '@/y_api/businessInfo';
-import { industryColors, industryPieOption, printRankingOption, productOption } from './charts';
+import { industryLegendColors, industryPieOption, printRankingOption, productOption } from './charts';
 
 const screen = ref(null);
 const industryChart = ref(null);
