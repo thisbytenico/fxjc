@@ -188,8 +188,8 @@ export const getSubjectInfoDashboard = async region => {
     const types = collectCounts(certifications, {
         nssp: '绿色食品',
         yjcp: '有机产品',
-        mtyxncp: '名特优新',
-        lhnygf: '良好农业'
+        mtyxncp: '名特优新食品',
+        lhnygf: '良好农业规范(GAP)认证'
     });
     return {
         overview: {

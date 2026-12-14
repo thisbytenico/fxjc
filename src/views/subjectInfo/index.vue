@@ -114,7 +114,7 @@ const chartConfigs = [
     [industryChart, (data, scale) => industryOption(data.overview.industries, scale)],
     [registrationChart, data => registrationTypeOption(data.overview.registrationTypes)],
     [trendChart, (data, scale) => data.registrationTrend && trendOption(data.registrationTrend.points, scale)],
-    [rankingChart, (data, scale, width) => rankingOption(data.regionalRanking, width, scale)]
+    [rankingChart, (data, scale, width) => rankingOption(data.regionalRanking, width, scale, { showValue: true })]
 ];
 useDashboardCharts(screen, dashboard, chartConfigs);
 </script>

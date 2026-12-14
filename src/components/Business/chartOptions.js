@@ -28,17 +28,18 @@ export const yAxis = (fontSize, options = {}) => ({
     ...options
 });
 
-export const rankingOption = (data, width, scale) => {
+export const rankingOption = (data, width, scale, { showValue = false } = {}) => {
     const categoryWidth = (width - 42 * scale) / Math.max(data.length, 1);
     const fontSize = Math.min(20 * scale, Math.max(9, categoryWidth * .55));
     const longestName = Math.min(10, Math.max(0, ...data.map(item => item.name.length)));
+    const longestValue = Math.max(1, ...data.map(item => String(item.value).length));
     return {
         textStyle: { fontFamily },
         tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         grid: {
             left: 42 * scale,
             right: 0,
-            top: 12 * scale,
+            top: (showValue ? 22 : 12) * scale,
             bottom: Math.ceil(longestName * fontSize * .78 + 16 * scale)
         },
         xAxis: xAxis(data, fontSize, {
@@ -54,6 +55,13 @@ export const rankingOption = (data, width, scale) => {
             type: 'bar',
             data,
             barWidth: Math.max(2, Math.min(12 * scale, categoryWidth * .34)),
+            label: {
+                show: showValue,
+                position: 'top',
+                color: '#e5ecfa',
+                fontSize: Math.min(13 * scale, Math.max(1, categoryWidth / (longestValue * .65))),
+                distance: 3 * scale
+            },
             showBackground: true,
             backgroundStyle: { color: 'rgba(148, 162, 175, .24)' },
             itemStyle: {
