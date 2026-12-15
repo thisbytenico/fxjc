@@ -14,7 +14,7 @@ export function chartOption(title, field, colors, statistics, mockRows, isExpand
   return {
     animationDuration: 900,
     grid: {
-      top: designPx(isExpanded ? 65 : 62),
+      top: designPx(isExpanded ? 57 : 54),
       right: designPx(12),
       bottom: designPx(isExpanded ? 90 : 68),
       left: designPx(48),
