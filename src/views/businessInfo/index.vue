@@ -109,7 +109,7 @@ import { formatNumber, useDashboardCharts, useRegionalDashboard } from '@/compon
 import { BUSINESS_INDUSTRIES, USE_BUSINESS_INFO_MOCK } from '@/config/businessInfo';
 import { getBusinessArea, getBusinessInfoDashboard, getBusinessProducts } from '@/y_api/businessInfo';
 import { resolveRegionCode } from '@/y_api/regionalAnalysis';
-import { industryLegendColors, industryPieOption, printRankingOption, productOption } from './charts';
+import { formatRankingRegion, industryLegendColors, industryPieOption, printRankingOption, productOption } from './charts';
 
 const screen = ref(null);
 const industryChart = ref(null);
@@ -197,7 +197,10 @@ const chartConfigs = [
     ...labelPanels.map(({ key, chart, colors }) => [
         chart, (data, scale) => printRankingOption(data.labels[key].ranking, scale, ...colors)
     ]),
-    [rankingChart, (_data, scale, width) => rankingOption(rankingRows.value, width, scale, { showValue: true })]
+    [rankingChart, (_data, scale, width) => rankingOption(rankingRows.value, width, scale, {
+        showValue: true,
+        formatLabel: formatRankingRegion
+    })]
 ];
 useDashboardCharts(screen, dashboard, chartConfigs, [...productPanels.map(panel => panel.stats), area]);
 </script>

@@ -1,6 +1,17 @@
 import { graphic } from 'echarts';
 import { axisColor, fontFamily, gridColor, tooltip, xAxis, yAxis } from '@/components/Business/chartOptions';
 
+const regionShortNames = {
+    阿坝藏族羌族自治州: '阿坝州',
+    甘孜藏族自治州: '甘孜州',
+    凉山彝族自治州: '凉山州'
+};
+
+export const formatRankingRegion = name => {
+    if (name.length <= 4) return name;
+    return regionShortNames[name] ?? name.slice(0, 3) + '…';
+};
+
 const industryColors = ['#0fd389', '#ffa252', '#0ca9db'];
 export const industryLegendColors = [industryColors[0], '#fff96a', industryColors[2]];
 const productPalette = {

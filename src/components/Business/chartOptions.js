@@ -28,10 +28,10 @@ export const yAxis = (fontSize, options = {}) => ({
     ...options
 });
 
-export const rankingOption = (data, width, scale, { showValue = false } = {}) => {
+export const rankingOption = (data, width, scale, { showValue = false, formatLabel = name => name } = {}) => {
     const categoryWidth = (width - 42 * scale) / Math.max(data.length, 1);
     const fontSize = Math.min(20 * scale, Math.max(9, categoryWidth * .55));
-    const longestName = Math.min(10, Math.max(0, ...data.map(item => item.name.length)));
+    const longestName = Math.min(10, Math.max(0, ...data.map(item => formatLabel(item.name).length)));
     const longestValue = Math.max(1, ...data.map(item => String(item.value).length));
     return {
         textStyle: { fontFamily },
@@ -43,6 +43,7 @@ export const rankingOption = (data, width, scale, { showValue = false } = {}) =>
             bottom: Math.ceil(longestName * fontSize * .78 + 16 * scale)
         },
         xAxis: xAxis(data, fontSize, {
+            formatter: formatLabel,
             color: '#a1b0c3',
             rotate: 48,
             hideOverlap: true,
