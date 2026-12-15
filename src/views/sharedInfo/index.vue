@@ -149,7 +149,7 @@ const loadError = ref(false);
 const expandedPanel = ref(null);
 const viewMode = ref('chart');
 const modes = [
-    { key: 'chart', label: '数据图' }, { key: 'table', label: '数据表' }, { key: 'query', label: '数据查询' }
+    { key: 'chart', label: '图表' }, { key: 'table', label: '数据表' }, { key: 'query', label: '数据查询' }
 ];
 const charts = [
     { element: ref(null), field: 'totalSubject', title: '主体共享条数', colors: ['#f8cf35', '#d5a719', 'rgba(77, 68, 37, 0.72)'] },

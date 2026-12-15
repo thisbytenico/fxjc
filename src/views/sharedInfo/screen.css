@@ -73,9 +73,9 @@
 
 :where(#sharedBoard) .shared-board__content {
   height: 100%;
-  padding: 5.1vh 1% 1.1vh;
+  padding: 4.1vh 1% 1.1vh;
   display: grid;
-  grid-template-rows: 46.6% 1fr;
+  grid-template-rows: 47% 1fr;
   gap: 4.6vh;
 }
 
@@ -151,7 +151,8 @@
   font-size: var(--sb-22);
 }
 #sharedBoard .board-panel--data .board-panel__title {
-  padding: var(--sb-4) var(--sb-28) var(--sb-5);
+  padding: var(--sb-4) var(--sb-39) var(--sb-5);
+  font-size: var(--sb-22);
 }
 :where(#sharedBoard) .panel-expand {
   position: absolute;
@@ -303,7 +304,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: var(--sb-47);
-  gap: var(--sb-13) 5.8%;
+  gap: var(--sb-14) 5.8%;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #184f8a rgba(0, 28, 70, 0.3);
@@ -540,18 +541,38 @@
 }
 
 :where(#sharedBoard) .board-panel--data {
-  padding: 4.6vh 1% 1.3vh;
+  margin-top: -2vh;
+  margin-bottom: 0;
+  padding: var(--sb-50) 1% 1.3vh;
+  background: linear-gradient(180deg, rgba(1, 23, 62, 0.72), rgba(2, 32, 81, 0.42));
+}
+
+#sharedBoard .board-panel--data::before {
+  background: rgba(40, 110, 190, 0.65);
+  clip-path: none;
+}
+
+#sharedBoard .board-panel--data:not(.board-panel--expanded) .panel-expand {
+  top: var(--sb-12);
+  right: var(--sb-10);
+  width: var(--sb-18);
+  height: var(--sb-18);
+  filter: brightness(1.8) saturate(2.5);
+}
+
+#sharedBoard .board-panel--data:not(.board-panel--expanded) .panel-expand:hover {
+  filter: none;
 }
 
 :where(#sharedBoard) .data-toolbar {
   position: absolute;
   z-index: 4;
-  top: 3.6vh;
+  top: var(--sb-44);
   left: 1.6%;
-  right: 1.1%;
+  right: var(--sb-32);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--sb-12);
 }
 
@@ -563,33 +584,44 @@
 }
 
 :where(#sharedBoard) .view-tabs button {
-  min-width: var(--sb-80);
-  height: var(--sb-31);
+  position: relative;
+  min-width: var(--sb-100);
+  height: var(--sb-30);
   padding: 0 var(--sb-14);
   border: 0;
   border-radius: 0;
   color: rgba(229, 241, 255, 0.72);
   cursor: pointer;
-  background: linear-gradient(180deg, rgba(33, 105, 171, 0.92), rgba(24, 76, 136, 0.94));
+  background: #2874b7;
   box-shadow: none;
   font-weight: 700;
+  font-size: var(--sb-16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
 }
 
-:where(#sharedBoard) .view-tabs button + button {
-  border-left: var(--sb-1) solid rgba(118, 211, 255, 0.24);
+:where(#sharedBoard) .view-tabs button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--sb-1);
+  height: var(--sb-16);
+  background: rgba(118, 211, 255, 0.24);
+  transform: translateY(-50%);
 }
 
 :where(#sharedBoard) .view-tabs button.is-active {
   color: #fff;
-  background: linear-gradient(180deg, #47b8f0, #2a88ca);
+  background: #428fd5;
   box-shadow: none;
 }
 
 :where(#sharedBoard) .query-dates {
+  order: -1;
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: var(--sb-8);
@@ -655,7 +687,7 @@
   height: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.5%;
+  gap: var(--sb-20);
 }
 
 :where(#sharedBoard) .shared-chart {
@@ -666,9 +698,13 @@
 
 :where(#sharedBoard) .data-table-wrap {
   width: 100%;
-  height: calc(100% - 3.3vh);
-  margin-top: 3.3vh;
+  height: calc(100% - var(--sb-50));
+  margin-top: var(--sb-50);
   overflow: auto;
+}
+
+:where(#sharedBoard) .board-panel--data .data-table {
+  height: 100%;
 }
 
 :where(#sharedBoard) .data-table {
@@ -976,6 +1012,7 @@
   padding:0;
 }
 #sharedBoard .board-panel--data.board-panel--expanded {
+  margin: 0;
   padding: var(--sb-80) var(--sb-80) var(--sb-20);
 }
 
@@ -985,7 +1022,7 @@
 }
 
 #sharedBoard .board-panel--data.board-panel--expanded .data-toolbar {
-  top: var(--sb-66);
+  top: var(--sb-80);
   left: var(--sb-80);
   right: var(--sb-80);
 }
@@ -1001,8 +1038,8 @@
 }
 
 #sharedBoard .board-panel--data.board-panel--expanded .data-table-wrap {
-  height: calc(100% - var(--sb-26));
-  margin-top: var(--sb-26);
+  height: calc(100% - var(--sb-54));
+  margin-top: var(--sb-54);
 }
 
 #sharedBoard .detail-modal {
@@ -1121,6 +1158,7 @@
   :where(#sharedBoard) .activity-row { grid-template-columns: 18% 55% 27%; }
   #sharedBoard .metric-visual > strong { font-size: var(--sb-24); }
   :where(#sharedBoard) .view-tabs button { min-width: var(--sb-66); height: var(--sb-28); font-size: var(--sb-14); }
+  #sharedBoard .board-panel--data:not(.board-panel--expanded) .board-panel__title { font-size: var(--sb-17); }
 }
 
 

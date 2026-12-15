@@ -2,7 +2,7 @@ import { graphic } from 'echarts';
 
 export function chartOption(title, field, colors, statistics, mockRows, isExpanded, scale) {
   const designPx = value => Math.round(value * scale * 100) / 100;
-  const fontSize = designPx(18);
+  const fontSize = designPx(isExpanded ? 18 : 24);
   const rows = mockRows ?? statistics;
   const names = rows.map(function (item) { return item.name; });
   const backgroundData = names.map(function () { return 500; });
@@ -14,11 +14,11 @@ export function chartOption(title, field, colors, statistics, mockRows, isExpand
   return {
     animationDuration: 900,
     grid: {
-      top: designPx(48),
+      top: designPx(isExpanded ? 65 : 62),
       right: designPx(12),
-      bottom: designPx(isExpanded ? 90 : 12),
-      left: designPx(isExpanded ? 48 : 12),
-      containLabel: !isExpanded
+      bottom: designPx(isExpanded ? 90 : 68),
+      left: designPx(48),
+      containLabel: false
     },
     tooltip: {
       trigger: "axis",
@@ -27,15 +27,16 @@ export function chartOption(title, field, colors, statistics, mockRows, isExpand
       backgroundColor: "rgba(2, 23, 58, 0.94)",
       borderColor: "#24bce7",
       borderWidth: designPx(1),
-      textStyle: { color: "#fff", fontSize: isExpanded ? designPx(14) : fontSize }
+      textStyle: { color: "#fff", fontSize: designPx(isExpanded ? 14 : 18) }
     },
     legend: {
       top: 0,
-      right: designPx(12),
+      left: designPx(9),
       align: "right",
       selectedMode: false,
       data: [title],
-      textStyle: { color: "rgba(229,240,251,.64)", fontSize: isExpanded ? designPx(16) : fontSize },
+      icon: "rect",
+      textStyle: { color: "rgba(224,231,241,.6)", fontSize: designPx(16) },
       itemWidth: designPx(18),
       itemHeight: designPx(9)
     },
@@ -53,7 +54,7 @@ export function chartOption(title, field, colors, statistics, mockRows, isExpand
       splitNumber: 5,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: "rgba(224, 231, 241, .65)", fontSize: isExpanded ? designPx(16) : fontSize },
+      axisLabel: { color: "rgba(224, 231, 241, .65)", fontSize: designPx(16) },
       splitLine: { lineStyle: { color: "rgba(74, 123, 174, .28)" } }
     },
     dataZoom: names.length > 20 ? [{ type: "inside", start: 0, end: isExpanded || mockRows ? 100 : 72, zoomLock: false }] : [],
