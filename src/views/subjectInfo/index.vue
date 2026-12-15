@@ -43,11 +43,13 @@
 
             <DashboardPanel title="主体注册趋势" class="trend-panel">
                 <div class="trend-body panel-body">
-                    <p class="trend-summary" v-if="dashboard?.registrationTrend">
+                    <p class="trend-summary" v-if="hasTrend && dashboard.registrationTrend.growthRate != null">
                         累计主体规模较去年全年{{ growthDescription }}<strong>{{ growthPercent }}</strong>
                     </p>
-                    <p v-else-if="dashboard" class="trend-empty" role="status">暂无注册趋势数据</p>
-                    <div ref="trendChart" class="dashboard-chart" role="img" aria-label="主体注册趋势折线图"></div>
+                    <p v-if="dashboard && !hasTrend" class="trend-empty" role="status">
+                        {{ dashboard.registrationTrend ? '暂无注册趋势数据' : '主体注册趋势加载失败' }}
+                    </p>
+                    <div v-show="hasTrend" ref="trendChart" class="dashboard-chart" role="img" aria-label="主体注册趋势折线图"></div>
                 </div>
             </DashboardPanel>
 
@@ -109,6 +111,7 @@ const growthPercent = computed(() => {
 });
 const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange } =
     useRegionalDashboard(getSubjectInfoDashboard, '主体信息加载失败');
+const hasTrend = computed(() => dashboard.value?.registrationTrend?.points.length > 0);
 
 const chartConfigs = [
     [industryChart, (data, scale) => industryOption(data.overview.industries, scale)],

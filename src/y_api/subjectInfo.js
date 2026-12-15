@@ -85,13 +85,25 @@ const collectCounts = (data, fields) => Object.entries(fields).map(([key, name])
     value: Number(data[key] ?? 0)
 }));
 
+const getRegistrationTrend = async params => {
+    const data = await getCounts(SUBJECT_INFO_API.registrationTrend, params, '主体注册趋势');
+    const points = Object.entries(data)
+        .filter(([year]) => /^\d{4}$/.test(year))
+        .map(([name, value]) => ({ name, value: Number(value) }))
+        .filter(point => Number.isFinite(point.value) && point.value >= 0)
+        .sort((left, right) => Number(left.name) - Number(right.name));
+    const rate = Number.parseFloat(data.risingRate);
+    return { points, growthRate: Number.isFinite(rate) ? rate : null };
+};
+
 export const getSubjectInfoDashboard = async region => {
     if (USE_SUBJECT_INFO_MOCK) return mockDashboard(region);
 
     const params = getRegionParams(region);
-    const [overview, certifications, { ranking: regionalRanking }] = await Promise.all([
+    const [overview, certifications, registrationTrend, { ranking: regionalRanking }] = await Promise.all([
         getCounts(SUBJECT_INFO_API.overview, params, '主体基本情况'),
         getCounts(SUBJECT_INFO_API.certifications, params, '认证主体情况'),
+        getRegistrationTrend(params).catch(() => null),
         getAreaCounts(region, params, SUBJECT_INFO_API.area, '主体地区排行')
     ]);
     const total = Number(overview.all ?? 0);
@@ -108,7 +120,7 @@ export const getSubjectInfoDashboard = async region => {
             registrationTypes: collectCounts(overview, { enterprise: '企业', cooperative: '农民专业合作社', naturalPerson: '自然人' })
         },
         certifications: { total: types.reduce((sum, item) => sum + item.value, 0), types },
-        registrationTrend: null,
+        registrationTrend,
         regionalRanking,
         map: { values: getMapValues(region, regionalRanking, total) }
     };
