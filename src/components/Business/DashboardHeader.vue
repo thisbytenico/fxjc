@@ -4,7 +4,7 @@
         <nav aria-label="分析决策导航">
             <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'subjectInfo' }">主体信息</RouterLink>
             <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'businessInfo' }">业务信息</RouterLink>
-            <button class="nav-item" type="button" disabled title="共享信息暂未开放">共享信息</button>
+            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'sharedInfo' }">共享信息</RouterLink>
         </nav>
         <FullscreenButton class="screen-expand" :target="target" :label="label" />
     </header>
@@ -65,14 +65,13 @@ defineProps({
     white-space: nowrap;
 }
 
-.nav-item:hover:not(:disabled),
+.nav-item:hover,
 .nav-item.is-active {
     color: #fff;
     background-image: url('@/assets/images/v2/nav_hover@2x.png');
 }
 
 .nav-item:focus-visible { outline: 1px solid #82efff; }
-.nav-item:disabled { opacity: 1; }
 
 .screen-expand {
     --fullscreen-icon-size: 28px;

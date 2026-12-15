@@ -50,6 +50,12 @@ const router = createRouter({
       component: () => import('../views/businessInfo/index.vue')
     },
     {
+      path: '/sharedInfo',
+      name: 'sharedInfo',
+      meta: { breadcrumbsName: '共享信息', standaloneDashboard: true },
+      component: () => import('../views/sharedInfo/index.vue')
+    },
+    {
       path: '/dataAnalysis',
       name: 'dataAnalysis',
       meta:{breadcrumbsName:'数据分析'},
