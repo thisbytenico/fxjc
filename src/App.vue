@@ -1,6 +1,6 @@
 <template>
     <div class="layout">
-        <el-container v-if="state.showMenu" class="container">
+        <el-container v-if="showMenu" class="container">
             <!-- <el-aside class="aside">
                 <div class="head">
                     <div>
@@ -71,7 +71,7 @@
 import { onUnmounted, reactive, computed, ref,onMounted } from 'vue';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
-import { useRouter,useRoute } from 'vue-router';
+import { START_LOCATION, useRouter, useRoute } from 'vue-router';
 import { pathMap, localGet } from '@/utils';
 import { useStore } from 'vuex';
 import { ElConfigProvider } from 'element-plus';
@@ -92,6 +92,7 @@ export default {
         const noMenu = ['/login'];
         const router = useRouter();
         const route = useRoute();
+        const showMenu = computed(() => router.currentRoute.value !== START_LOCATION && !noMenu.includes(route.path));
         // console.log('route.meta.breadcrumbsName',route.meta)
         const breadcrumbsName = computed(() => route.meta.breadcrumbsName);
         const isDashboard = computed(() => route.meta.standaloneDashboard ||
@@ -102,7 +103,6 @@ export default {
 
         const state = reactive({
             defaultOpen: ['1', '2'],
-            showMenu: false,
             currentPath: '/',
             count: {
                 number: 1
@@ -140,11 +140,8 @@ export default {
                     next();
                 }
             }
-            // console.log('to.path',to.path,'noMenu',noMenu,'noMenu.includes(to.path)',!noMenu.includes(to.path))
             // console.log('breadcrumbsName',breadcrumbsName)
-            state.showMenu = !noMenu.includes(to.path);
             state.isAdmin=localGet('userName')=='admin'
-            // console.log('state.isAdmin',state.isAdmin,localGet('userName'),' state.showMenu', state.showMenu)
 
             let path=to.path
             // console.log('path',path,path.indexOf('/assets'))
@@ -170,6 +167,7 @@ export default {
         }
         return {
             state,
+            showMenu,
             g_loading,
             locale,
             route,

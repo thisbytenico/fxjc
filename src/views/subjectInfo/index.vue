@@ -44,7 +44,7 @@
             <DashboardPanel title="主体注册趋势" class="trend-panel">
                 <div class="trend-body panel-body">
                     <p class="trend-summary" v-if="dashboard?.registrationTrend">
-                        近3年主体累计数量{{ growthDescription }}<strong>{{ growthPercent }}</strong>
+                        累计主体规模较去年全年{{ growthDescription }}<strong>{{ growthPercent }}</strong>
                     </p>
                     <p v-else-if="dashboard" class="trend-empty" role="status">暂无注册趋势数据</p>
                     <div ref="trendChart" class="dashboard-chart" role="img" aria-label="主体注册趋势折线图"></div>
@@ -100,7 +100,7 @@ const rankingChart = ref(null);
 const resolveRegionCode = USE_SUBJECT_INFO_MOCK ? null : resolveSubjectRegionCode;
 const growthDescription = computed(() => {
     const rate = dashboard.value?.registrationTrend?.growthRate;
-    if (rate > 0) return '稳步上涨';
+    if (rate > 0) return '增长';
     return rate < 0 ? '下降' : '保持稳定';
 });
 const growthPercent = computed(() => {

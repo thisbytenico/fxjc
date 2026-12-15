@@ -75,8 +75,20 @@
 
             <DashboardPanel title="业务数据地区排行" class="ranking-panel">
                 <div class="panel-body ranking-body">
-                    <h3>按地区统计业务数量</h3>
-                    <div ref="rankingChart" class="dashboard-chart" role="img" aria-label="按地区统计业务数量柱状图"></div>
+                    <div class="ranking-heading">
+                        <h3>{{ rankingMetric.title }}</h3>
+                        <div class="ranking-filters" role="group" aria-label="地区排行指标筛选">
+                            <button
+                                v-for="metric in rankingMetrics"
+                                :key="metric.key"
+                                type="button"
+                                :aria-pressed="rankingMetric.key === metric.key"
+                                @click="rankingMetric = metric"
+                            >{{ metric.label }}</button>
+                        </div>
+                    </div>
+                    <div v-show="rankingRows.length" ref="rankingChart" class="dashboard-chart" role="img" :aria-label="`${rankingMetric.title}柱状图`"></div>
+                    <p v-if="dashboard && !rankingRows.length" class="ranking-empty" role="status">暂无{{ rankingMetric.label }}数据</p>
                 </div>
             </DashboardPanel>
         </main>
@@ -84,7 +96,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import DashboardHeader from '@/components/Business/DashboardHeader.vue';
 import DashboardMap from '@/components/Business/DashboardMap.vue';
 import DashboardPanel from '@/components/Business/DashboardPanel.vue';
@@ -97,6 +109,11 @@ import { industryLegendColors, industryPieOption, printRankingOption, productOpt
 const screen = ref(null);
 const industryChart = ref(null);
 const rankingChart = ref(null);
+const rankingMetrics = [
+    { key: 'regionalRanking', label: '业务总数', title: '按地区统计业务数量' },
+    { key: 'stockMovementRanking', label: '出库入库总数', title: '按地区统计出库入库总数' }
+];
+const rankingMetric = ref(rankingMetrics[0]);
 const productPanels = [
     {
         key: 'traceProducts', className: 'trace-panel', title: '追溯产品情况', totalLabel: '追溯产品种类总数(种)',
@@ -109,7 +126,7 @@ const productPanels = [
 ];
 const labelPanels = [
     {
-        key: 'printed', className: 'print-labels', totalLabel: '打印标识(次)',
+        key: 'printed', className: 'print-labels', totalLabel: '打印追溯标识(次)',
         chartTitle: '按地区统计打印标识次数', colors: ['#27592c', '#78fc9a'], chart: ref(null)
     },
     {
@@ -124,6 +141,7 @@ const mapAppearance = {
 
 const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange } =
     useRegionalDashboard(getBusinessInfoDashboard, '业务信息加载失败');
+const rankingRows = computed(() => dashboard.value?.[rankingMetric.value.key] ?? []);
 
 const chartConfigs = [
     [industryChart, (data, scale, width, height) => industryPieOption(data.overview.industries, scale, Math.min(width, height))],
@@ -133,9 +151,9 @@ const chartConfigs = [
     ...labelPanels.map(({ key, chart, colors }) => [
         chart, (data, scale) => printRankingOption(data.labels[key].ranking, scale, ...colors)
     ]),
-    [rankingChart, (data, scale, width) => rankingOption(data.regionalRanking, width, scale)]
+    [rankingChart, (_data, scale, width) => rankingOption(rankingRows.value, width, scale, { showValue: true })]
 ];
-useDashboardCharts(screen, dashboard, chartConfigs, productPanels.map(panel => panel.filter));
+useDashboardCharts(screen, dashboard, chartConfigs, [...productPanels.map(panel => panel.filter), rankingMetric]);
 </script>
 
 <style scoped src="./screen.css"></style>

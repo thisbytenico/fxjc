@@ -40,6 +40,10 @@ const nationalDashboard = {
         273, 358, 68, 200, 273, 477, 68, 324, 279, 363, 70, 205, 278, 484, 70, 328,
         199, 274, 480, 68, 325, 70, 204, 277, 483, 70, 328, 200, 272, 479, 67, 323
     ]),
+    stockMovementRanking: counts([...provinceNames, '新疆兵团'], [
+        158, 261, 126, 174, 207, 356, 104, 252, 193, 318, 138, 216, 187, 365, 108, 264,
+        144, 235, 389, 121, 247, 116, 183, 221, 344, 57, 285, 167, 229, 337, 95, 253
+    ]),
     map: {
         values: counts([...provinceNames, '台湾', '香港', '澳门'], [
             18000, 3200, 2500, 8600, 302000, 148000, 224000, 155000,
@@ -54,7 +58,7 @@ const mockDashboard = region => {
     if (region.level === 'country') return nationalDashboard;
 
     const { count, values, rank } = createRegionalMock({ current: region, regionNames: region.regionNames });
-    const { overview, traceProducts, scanQueries, labels } = nationalDashboard;
+    const { overview, traceProducts, scanQueries, labels, stockMovementRanking } = nationalDashboard;
     const productStats = metric => ({
         total: count(metric.total),
         productsByIndustry: Object.fromEntries(Object.entries(metric.productsByIndustry).map(([key, items]) => [key, values(items)]))
@@ -70,6 +74,7 @@ const mockDashboard = region => {
         scanQueries: productStats(scanQueries),
         labels: { printed: labelStats(labels.printed), certificates: labelStats(labels.certificates) },
         regionalRanking: [...mapValues].sort((left, right) => right.value - left.value),
+        stockMovementRanking: rank(stockMovementRanking, (item, index) => ({ name: item.name, value: count(item.value, index) })),
         map: { values: mapValues }
     };
 };
@@ -80,6 +85,7 @@ const isCountList = list => Array.isArray(list) && list.every(item =>
 
 // GET ?adcode=100000&level=country，响应结构见 nationalDashboard，可使用 { code: 200, data } 包装。
 // productsByIndustry 包含 all、planting、husbandry、fishery，地图地区名称与 GeoJSON 一致。
+// stockMovementRanking 为可选的出库入库总数排行，格式与 regionalRanking 一致。
 export const getBusinessInfoDashboard = async region => {
     if (USE_BUSINESS_INFO_MOCK) return mockDashboard(region);
 
@@ -91,6 +97,7 @@ export const getBusinessInfoDashboard = async region => {
     if ((response?.code != null && Number(response.code) !== 200) ||
         ![data?.overview, ...productMetrics, ...labelMetrics].every(metric => Number.isFinite(metric?.total) && metric.total >= 0) ||
         ![data?.overview?.industries, data?.map?.values, data?.regionalRanking, ...labelMetrics.map(metric => metric?.ranking)].every(isCountList) ||
+        (data?.stockMovementRanking != null && !isCountList(data.stockMovementRanking)) ||
         !productMetrics.every(metric => BUSINESS_INDUSTRIES.every(({ key }) => isCountList(metric?.productsByIndustry?.[key])))) {
         throw new Error(response?.msg || '业务信息接口返回的数据格式不正确');
     }
