@@ -166,7 +166,7 @@
 }
 
 .business-grid .ranking-body {
-    padding-top: .7em;
+    padding-top: 1.25em;
 }
 
 .ranking-heading {
@@ -179,22 +179,28 @@
     padding-inline-end: calc(var(--fullscreen-icon-size, 18px) + .25em);
 }
 
+.ranking-heading h3 {
+    padding-left: .875em;
+}
+
 .ranking-filters {
+    z-index: 1;
     display: inline-flex;
     margin-inline-start: auto;
+    margin-block: .125em -.375em;
     border-radius: 4px;
     background: #315b8e;
 }
 
 .ranking-filters button {
-    min-width: 7em;
+    min-width: 7.5em;
     padding: .3em .65em;
     border: 0;
     border-radius: inherit;
     background: transparent;
     color: #d1e3f8;
     font: inherit;
-    font-size: .875em;
+    line-height: 1.25;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
