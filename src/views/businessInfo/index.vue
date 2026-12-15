@@ -26,7 +26,7 @@
                 <div class="panel-body business-panel-body product-body">
                     <div class="dashboard-total">
                         <span>{{ panel.totalLabel }}</span>
-                        <strong>{{ formatNumber(dashboard?.[panel.key].total) }}</strong>
+                        <strong>{{ formatNumber(panel.stats.value?.total) }}</strong>
                     </div>
                     <div class="product-heading">
                         <h3>{{ panel.chartTitle }}</h3>
@@ -40,19 +40,21 @@
                             >{{ industry.label }}</button>
                         </div>
                     </div>
-                    <div :ref="element => panel.chart.value = element" class="dashboard-chart" role="img" :aria-label="panel.chartTitle"></div>
+                    <div v-show="!panel.error.value" :ref="element => panel.chart.value = element" class="dashboard-chart" role="img" :aria-label="panel.chartTitle"></div>
+                    <p v-if="panel.error.value" class="ranking-empty" role="alert">{{ panel.error.value }}</p>
                 </div>
             </DashboardPanel>
 
             <DashboardPanel title="业务数据分布地图" class="distribution-panel">
                 <DashboardMap
                     :national="nationalDashboard"
-                    :dashboard="dashboard"
+                    :dashboard="area"
                     :appearance="mapAppearance"
                     :load-region-data="loadMapRegion"
-                    :error-message="loadError"
+                    :resolve-region-code="USE_BUSINESS_INFO_MOCK ? null : resolveRegionCode"
+                    :error-message="loadError || areaError"
                     aria-label="全国业务数据分布地图，点击行政区可下钻"
-                    value-label="业务数量"
+                    :value-label="USE_BUSINESS_INFO_MOCK ? '业务数量' : rankingMetric.label"
                     value-unit=""
                     loading-message="业务信息加载中…"
                     @route-change="handleMapRouteChange"
@@ -88,7 +90,9 @@
                         </div>
                     </div>
                     <div v-show="rankingRows.length" ref="rankingChart" class="dashboard-chart" role="img" :aria-label="`${rankingMetric.title}柱状图`"></div>
-                    <p v-if="dashboard && !rankingRows.length" class="ranking-empty" role="status">暂无{{ rankingMetric.label }}数据</p>
+                    <p v-if="dashboard && !rankingRows.length" class="ranking-empty" role="status">
+                        {{ areaError || (area ? `暂无${rankingMetric.label}数据` : '加载中…') }}
+                    </p>
                 </div>
             </DashboardPanel>
         </main>
@@ -96,22 +100,23 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import DashboardHeader from '@/components/Business/DashboardHeader.vue';
 import DashboardMap from '@/components/Business/DashboardMap.vue';
 import DashboardPanel from '@/components/Business/DashboardPanel.vue';
 import { rankingOption } from '@/components/Business/chartOptions';
 import { formatNumber, useDashboardCharts, useRegionalDashboard } from '@/components/Business/dashboard';
-import { BUSINESS_INDUSTRIES } from '@/config/businessInfo';
-import { getBusinessInfoDashboard } from '@/y_api/businessInfo';
+import { BUSINESS_INDUSTRIES, USE_BUSINESS_INFO_MOCK } from '@/config/businessInfo';
+import { getBusinessArea, getBusinessInfoDashboard, getBusinessProducts } from '@/y_api/businessInfo';
+import { resolveRegionCode } from '@/y_api/regionalAnalysis';
 import { industryLegendColors, industryPieOption, printRankingOption, productOption } from './charts';
 
 const screen = ref(null);
 const industryChart = ref(null);
 const rankingChart = ref(null);
 const rankingMetrics = [
-    { key: 'regionalRanking', label: '业务总数', title: '按地区统计业务数量' },
-    { key: 'stockMovementRanking', label: '出库入库总数', title: '按地区统计出库入库总数' }
+    { key: 'regionalRanking', type: '1', label: '业务总数', title: '按地区统计业务数量' },
+    { key: 'stockMovementRanking', type: '2', label: '出库入库总数', title: '按地区统计出库入库总数' }
 ];
 const rankingMetric = ref(rankingMetrics[0]);
 const productPanels = [
@@ -139,21 +144,62 @@ const mapAppearance = {
     countryLayoutSize: (width, height) => Math.min(width * .685, height * 1.04)
 };
 
+const loadDashboard = region => getBusinessInfoDashboard(region, {
+    type: rankingMetric.value.type,
+    ...Object.fromEntries(productPanels.map(({ key, filter }) => [key, filter.value]))
+});
 const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange } =
-    useRegionalDashboard(getBusinessInfoDashboard, '业务信息加载失败');
-const rankingRows = computed(() => dashboard.value?.[rankingMetric.value.key] ?? []);
+    useRegionalDashboard(loadDashboard, '业务信息加载失败');
+
+const useFilteredStats = (filter, load) => {
+    const stats = shallowRef(null);
+    const error = ref('');
+    watch([dashboard, filter], async ([data, selection], _, onCleanup) => {
+        if (!data) return;
+        let active = true;
+        onCleanup(() => { active = false; });
+        error.value = '';
+        stats.value = null;
+        try {
+            const result = await load(data, selection);
+            if (active) stats.value = result;
+        } catch (cause) {
+            if (active) error.value = cause.message || '数据加载失败';
+        }
+    });
+    return { stats, error };
+};
+
+for (const panel of productPanels) {
+    const { key, filter } = panel;
+    const { stats, error } = useFilteredStats(filter, (data, industryType) => {
+        const metric = data[key];
+        if (USE_BUSINESS_INFO_MOCK) {
+            return { total: metric.total, products: metric.productsByIndustry[industryType] };
+        }
+        return industryType === metric.industryType ? metric : getBusinessProducts(data.region, key, industryType);
+    });
+    panel.stats = stats;
+    panel.error = error;
+}
+
+const { stats: area, error: areaError } = useFilteredStats(rankingMetric, (data, metric) => {
+    if (USE_BUSINESS_INFO_MOCK) return { map: data.map, regionalRanking: data[metric.key] };
+    return metric.type === data.type ? data : getBusinessArea(data.region, metric.type);
+});
+const rankingRows = computed(() => area.value?.regionalRanking ?? []);
 
 const chartConfigs = [
     [industryChart, (data, scale, width, height) => industryPieOption(data.overview.industries, scale, Math.min(width, height))],
-    ...productPanels.map(({ key, chart, filter, palette }) => [
-        chart, (data, scale) => productOption(data[key].productsByIndustry[filter.value], scale, palette)
+    ...productPanels.map(({ chart, stats, palette }) => [
+        chart, (_data, scale) => productOption(stats.value?.products ?? [], scale, palette)
     ]),
     ...labelPanels.map(({ key, chart, colors }) => [
         chart, (data, scale) => printRankingOption(data.labels[key].ranking, scale, ...colors)
     ]),
     [rankingChart, (_data, scale, width) => rankingOption(rankingRows.value, width, scale, { showValue: true })]
 ];
-useDashboardCharts(screen, dashboard, chartConfigs, [...productPanels.map(panel => panel.filter), rankingMetric]);
+useDashboardCharts(screen, dashboard, chartConfigs, [...productPanels.map(panel => panel.stats), area]);
 </script>
 
 <style scoped src="./screen.css"></style>

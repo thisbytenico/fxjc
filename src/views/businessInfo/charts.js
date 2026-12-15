@@ -32,7 +32,7 @@ export const productOption = (items, scale, palette) => {
     return {
         textStyle: { fontFamily },
         tooltip: { ...tooltip, trigger: 'item' },
-        grid: { left: 33 * scale, right: 32 * scale, top: 14 * scale, bottom: 1, containLabel: true },
+        grid: { left: 33 * scale, right: 32 * scale, top: 20 * scale, bottom: 1, containLabel: true },
         xAxis: {
             ...xAxis(items, 15 * scale, { hideOverlap: true }),
             splitLine: { show: true, lineStyle: { color: 'rgba(143, 166, 197, .14)' } }
@@ -73,7 +73,7 @@ export const printRankingOption = (items, scale, base, highlight) => ({
         axisLabel: { color: axisColor, fontSize: 11 * scale, hideOverlap: true, formatter: value => String(value) }
     }),
     yAxis: {
-        ...xAxis(items, 15 * scale, { width: 90 * scale, overflow: 'truncate', hideOverlap: true }),
+        ...xAxis(items, 15 * scale, { width: 140 * scale, overflow: 'truncate', hideOverlap: true }),
         inverse: true
     },
     series: [{

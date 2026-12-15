@@ -38,6 +38,7 @@ export default {
     name: 'RegionDrilldownMap',
     props: {
         data: { type: Array, default: () => [] },
+        currentData: { type: Array, default: null },
         loadRegionData: { type: Function, default: null },
         resolveRegionCode: { type: Function, default: null },
         colors: {
@@ -66,6 +67,7 @@ export default {
         const routes = reactive([]);
         let chart = null;
         let currentGeo = null;
+        let currentValues = null;
         let destroyed = false;
         let requestId = 0;
         let resizeObserver = null;
@@ -265,6 +267,7 @@ export default {
                 const values = await loadValues(route, regionNames);
                 if (destroyed || !chart || activeRequest !== requestId) return;
                 currentGeo = geo;
+                currentValues = values;
                 echarts.registerMap(route.mapName, geo);
                 chart.setOption(createOption(route, geo, values), true);
                 if (route.level !== 'country') {
@@ -359,6 +362,14 @@ export default {
         watch(() => props.data, () => {
             if (routes[routes.length - 1]?.level === 'country') renderMap(routes[0]);
         }, { deep: true });
+
+        // 指标切换只更新当前层级的数据，保留地图下钻路径。
+        watch([() => props.currentData, loading], ([values]) => {
+            if (!values || values === currentValues || !currentGeo || loading.value) return;
+            currentValues = values;
+            const option = createOption(routes[routes.length - 1], currentGeo, values);
+            chart.setOption({ visualMap: option.visualMap, series: [{ data: option.series[0].data }] });
+        }, { flush: 'post' });
 
         watch(() => props.mapAssetBase, reset);
         watch(() => props.showNineDashLine, () => {

@@ -1,5 +1,5 @@
-import ajax from '@/utils/ajax';
-import { BUSINESS_INDUSTRIES, BUSINESS_INFO_DASHBOARD_API, USE_BUSINESS_INFO_MOCK } from '@/config/businessInfo';
+import { BUSINESS_INDUSTRIES, BUSINESS_INFO_API, USE_BUSINESS_INFO_MOCK } from '@/config/businessInfo';
+import { countRows, getAreaCounts, getCounts, getMapValues, getRegionParams } from './regionalAnalysis';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const counts = (names, values) => names.map((name, index) => ({ name, value: values[index] }));
@@ -12,9 +12,9 @@ const provinceNames = [
 
 const productCounts = {
     all: counts(['豇豆', '芹菜', '香蕉', '芒果', '荔枝'], [310, 498, 653, 389, 349]),
-    planting: counts(['番茄', '黄瓜', '辣椒', '菠菜', '茄子'], [295, 460, 571, 340, 310]),
-    husbandry: counts(['猪肉', '牛肉', '羊肉', '鸡肉', '鸡蛋'], [172, 320, 445, 290, 240]),
-    fishery: counts(['草鱼', '鲫鱼', '鲈鱼', '鲤鱼', '对虾'], [130, 230, 367, 225, 185])
+    '01': counts(['番茄', '黄瓜', '辣椒', '菠菜', '茄子'], [295, 460, 571, 340, 310]),
+    '02': counts(['猪肉', '牛肉', '羊肉', '鸡肉', '鸡蛋'], [172, 320, 445, 290, 240]),
+    '03': counts(['草鱼', '鲫鱼', '鲈鱼', '鲤鱼', '对虾'], [130, 230, 367, 225, 185])
 };
 
 const nationalDashboard = {
@@ -27,9 +27,9 @@ const nationalDashboard = {
         total: 29507,
         productsByIndustry: {
             ...productCounts,
-            planting: counts(['番茄', '黄瓜', '辣椒', '菠菜', '茄子'], [332, 442, 540, 392, 265]),
-            husbandry: counts(['猪肉', '牛肉', '羊肉', '鸡肉', '鸡蛋'], [245, 386, 394, 324, 275]),
-            fishery: counts(['草鱼', '鲫鱼', '鲈鱼', '鲤鱼', '对虾'], [140, 214, 297, 252, 201])
+            '01': counts(['番茄', '黄瓜', '辣椒', '菠菜', '茄子'], [332, 442, 540, 392, 265]),
+            '02': counts(['猪肉', '牛肉', '羊肉', '鸡肉', '鸡蛋'], [245, 386, 394, 324, 275]),
+            '03': counts(['草鱼', '鲫鱼', '鲈鱼', '鲤鱼', '对虾'], [140, 214, 297, 252, 201])
         }
     },
     labels: {
@@ -79,27 +79,52 @@ const mockDashboard = region => {
     };
 };
 
-const isCountList = list => Array.isArray(list) && list.every(item =>
-    typeof item?.name === 'string' && Number.isFinite(item.value) && item.value >= 0
-);
+const printStats = data => ({
+    total: Number(data.all ?? 0),
+    ranking: countRows(data).sort((left, right) => right.value - left.value).slice(0, 3)
+});
 
-// GET ?adcode=100000&level=country，响应结构见 nationalDashboard，可使用 { code: 200, data } 包装。
-// productsByIndustry 包含 all、planting、husbandry、fishery，地图地区名称与 GeoJSON 一致。
-// stockMovementRanking 为可选的出库入库总数排行，格式与 regionalRanking 一致。
-export const getBusinessInfoDashboard = async region => {
+export const getBusinessArea = async (region, type = '1') => {
+    const params = { ...getRegionParams(region), type };
+    const { ranking, total } = await getAreaCounts(region, params, BUSINESS_INFO_API.area, '业务数据地区排行');
+    return {
+        type,
+        regionalRanking: ranking,
+        map: { values: getMapValues(region, ranking, total) }
+    };
+};
+
+export const getBusinessProducts = async (region, key, industryType = 'all') => {
+    const params = { ...getRegionParams(region), industryType };
+    const label = key === 'traceProducts' ? '追溯产品情况' : '扫码查询情况';
+    const data = await getCounts(BUSINESS_INFO_API[key], params, label);
+    return { industryType, total: Number(data.all ?? 0), products: countRows(data) };
+};
+
+export const getBusinessInfoDashboard = async (region, filters = {}) => {
     if (USE_BUSINESS_INFO_MOCK) return mockDashboard(region);
 
-    const { adcode, level } = region;
-    const response = await ajax.get({ url: BUSINESS_INFO_DASHBOARD_API, data: { adcode, level }, loading: false, showMsg: false });
-    const data = response?.data ?? response;
-    const productMetrics = [data?.traceProducts, data?.scanQueries];
-    const labelMetrics = [data?.labels?.printed, data?.labels?.certificates];
-    if ((response?.code != null && Number(response.code) !== 200) ||
-        ![data?.overview, ...productMetrics, ...labelMetrics].every(metric => Number.isFinite(metric?.total) && metric.total >= 0) ||
-        ![data?.overview?.industries, data?.map?.values, data?.regionalRanking, ...labelMetrics.map(metric => metric?.ranking)].every(isCountList) ||
-        (data?.stockMovementRanking != null && !isCountList(data.stockMovementRanking)) ||
-        !productMetrics.every(metric => BUSINESS_INDUSTRIES.every(({ key }) => isCountList(metric?.productsByIndustry?.[key])))) {
-        throw new Error(response?.msg || '业务信息接口返回的数据格式不正确');
-    }
-    return data;
+    const params = getRegionParams(region);
+    const [overview, printed, certificates, area, traceProducts, scanQueries] = await Promise.all([
+        getCounts(BUSINESS_INFO_API.overview, params, '主体基本情况'),
+        getCounts(BUSINESS_INFO_API.printed, params, '打印追溯标识'),
+        getCounts(BUSINESS_INFO_API.certificates, params, '打印承诺达标合格证'),
+        getBusinessArea(region, filters.type),
+        getBusinessProducts(region, 'traceProducts', filters.traceProducts),
+        getBusinessProducts(region, 'scanQueries', filters.scanQueries)
+    ]);
+    return {
+        region,
+        overview: {
+            total: Number(overview.all ?? 0),
+            industries: BUSINESS_INDUSTRIES.filter(({ key }) => key !== 'all').map(({ key, label }) => ({
+                name: label + '行业相关',
+                value: Number(overview[key] ?? 0)
+            }))
+        },
+        labels: { printed: printStats(printed), certificates: printStats(certificates) },
+        traceProducts,
+        scanQueries,
+        ...area
+    };
 };

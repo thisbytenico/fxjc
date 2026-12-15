@@ -3,6 +3,7 @@
         <RegionDrilldownMap
             v-if="national"
             :data="national.map.values"
+            :current-data="dashboard?.map.values"
             :load-region-data="loadRegionData"
             :resolve-region-code="resolveRegionCode"
             :colors="mapColors"
@@ -20,9 +21,9 @@
                 {{ formatNumber(tick.value) }}
             </span>
         </div>
-        <div v-if="!national" class="dashboard-status">
+        <div v-if="!dashboard" class="dashboard-status">
             <p :role="errorMessage ? 'alert' : 'status'">{{ errorMessage || loadingMessage }}</p>
-            <button v-if="errorMessage" type="button" @click="$emit('retry')">重试</button>
+            <button v-if="errorMessage && !national" type="button" @click="$emit('retry')">重试</button>
         </div>
     </div>
 </template>
@@ -141,6 +142,10 @@ const mapLegend = computed(() => {
 .map-legend-tick::before { content: ''; width: .55em; height: 1px; background: #d6edff; }
 
 .dashboard-status {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: rgba(4, 19, 44, .85);
     display: flex;
     flex: 1;
     flex-direction: column;
