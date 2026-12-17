@@ -305,6 +305,9 @@ export default {
             const featureProps = feature.properties || {};
             if (current.level === 'country' && !PROVINCE_FILES[featureProps.name]) return;
             let adcode = String(featureProps.adcode || feature.id || '');
+            // 直辖市和部分省份的地图直接展示区县。
+            const isCounty = /^\d{6}$/.test(adcode) && !adcode.endsWith('00');
+            if (props.maxLevel === 'city' && current.level === 'province' && isCounty) return;
             if (props.resolveRegionCode) {
                 const activeRequest = ++requestId;
                 loading.value = true;

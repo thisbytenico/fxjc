@@ -6,6 +6,7 @@
             :current-data="dashboard?.map.values"
             :load-region-data="loadRegionData"
             :resolve-region-code="resolveRegionCode"
+            max-level="city"
             :colors="mapColors"
             :appearance="mapAppearance"
             :show-pedestal="false"
