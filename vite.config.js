@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 // import vitePluginImport from 'vite-plugin-babel-import';
 import path from 'path'
@@ -21,8 +21,12 @@ const httpBaseUrls = {
   production:''
 }
 
-// https://vitejs.dev/config/
-export default ({ mode }) => defineConfig({
+const regionalApis = {
+  test: { host: 'http://10.0.51.3:7999', prefix: '/sys' },
+  production: { host: 'http://202.127.45.188', prefix: '/WG_IP/sys' }
+}
+
+const createConfig = (mode, command, { host, prefix }) => defineConfig({
   plugins: [
     vue(),
     AutoImport({
@@ -44,7 +48,8 @@ export default ({ mode }) => defineConfig({
   base: baseUrl[mode],
   define: {
     'process.env': {
-      'BASE_API': httpBaseUrls[mode]
+      'BASE_API': httpBaseUrls[mode],
+      'REGIONAL_API_BASE': command === 'serve' ? prefix : host + prefix
     }
   },
   resolve: {
@@ -60,15 +65,9 @@ export default ({ mode }) => defineConfig({
         target: 'http://192.168.0.253:8081',
         changeOrigin: true
       },
-      '^/sys/(analyze/|sysRegion/queryMenu(?:\\?|$))': {
-        target: 'http://10.0.51.3:7999',
-        changeOrigin: true,
-        rewrite: path => path.replace(/^\/api\//, '/')
-      },
-      '/api': {
-        target: 'http://10.0.52.114',//'http://172.16.7.89:8002/',//
-        changeOrigin: true,
-        rewrite: path => path.replace(/^\/api/, '')
+      [`^${prefix}/(analyze/|sysRegion/queryMenu(?:\\?|$))`]: {
+        target: host,
+        changeOrigin: true
       }
     },
     // 热更新配置
@@ -110,3 +109,12 @@ export default ({ mode }) => defineConfig({
     cssTarget: 'chrome61' //防止 vite 将 rgba() 颜色转化为 #RGBA 十六进制符号的形式  (要兼容的场景是安卓微信中的 webview 时,它不支持 CSS 中的 #RGBA 十六进制颜色符号)
   },
 })
+
+export default ({ mode, command }) => {
+  const { VITE_REGIONAL_API_ENV } = loadEnv(mode, __dirname, 'VITE_REGIONAL_API_ENV')
+  const environment = VITE_REGIONAL_API_ENV || (mode === 'development' ? 'test' : 'production')
+  if (environment !== 'test' && environment !== 'production') {
+    throw new Error('VITE_REGIONAL_API_ENV 必须是 test 或 production')
+  }
+  return createConfig(mode, command, regionalApis[environment])
+}

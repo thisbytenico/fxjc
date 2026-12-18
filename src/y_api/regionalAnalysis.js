@@ -1,4 +1,5 @@
 import ajax from '@/utils/ajax';
+import { REGIONAL_API_BASE } from '@/config/regionalApi';
 
 const regionParams = { province: 'provinceCode', city: 'cityCode', district: 'countyCode', town: 'townCode' };
 const municipalityCities = {
@@ -76,7 +77,7 @@ export const getMapValues = (region, regionalRanking, total) => {
 const regionMenus = new Map();
 const loadRegionMenu = code => {
     if (!regionMenus.has(code)) {
-        const request = get('/sys/sysRegion/queryMenu', { regionId: code, delFlag: 'N' }).then(entries => {
+        const request = get(`${REGIONAL_API_BASE}/sysRegion/queryMenu`, { regionId: code, delFlag: 'N' }).then(entries => {
             if (!Array.isArray(entries)) throw new Error('行政区划代码加载失败');
             return entries;
         }).catch(error => {
