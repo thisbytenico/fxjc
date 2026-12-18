@@ -62,7 +62,9 @@ defineEmits(['retry']);
 const collapsed = reactive(new Set());
 const yearFields = ['subjectYear', 'businessYear'];
 const groups = computed(() => [
-    { title: props.query ? props.rangeLabel || '共享日期' : '累计共享数据', fields: ['totalSubject', 'totalBusiness'] },
+    props.query
+        ? { title: props.rangeLabel || '共享日期', fields: ['rangeSubject', 'rangeBusiness'] }
+        : { title: '累计共享数据', fields: ['totalSubject', 'totalBusiness'] },
     ...(!props.query ? [
         { title: '30天内共享数据', fields: ['subject30', 'business30'] },
         { title: '90天内共享数据', fields: ['subject90', 'business90'] },
@@ -80,13 +82,15 @@ const indexedRows = computed(() => {
         row, sequence: parentCodes.value.has(row.parentCode) ? '' : String(++sequence).padStart(2, '0')
     }));
 });
-const totals = computed(() => Object.fromEntries(fields.value.map(field => {
-    // 按原看板口径汇总所有记录，包含分行业行。
-    const total = yearFields.includes(field) && props.rows.some(row => row[field] == null)
-        ? null
-        : props.rows.reduce((sum, row) => sum + Number(row[field] || 0), 0);
-    return [field, total];
-})));
+const totals = computed(() => {
+    // 省级汇总行已包含下属行业，合计只取省级汇总行。
+    const provinces = props.rows.filter(row => !parentCodes.value.has(row.parentCode));
+    return Object.fromEntries(fields.value.map(field => [
+        field, yearFields.includes(field) && provinces.some(row => row[field] == null)
+            ? null
+            : provinces.reduce((sum, row) => sum + Number(row[field] || 0), 0)
+    ]));
+});
 
 function toggle(code) {
     if (collapsed.has(code)) collapsed.delete(code);

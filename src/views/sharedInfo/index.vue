@@ -10,7 +10,7 @@
                     <div class="metric-list metric-list--network">
                         <div v-for="item in networkMetrics" :key="item.key" class="metric-item">
                             <div class="metric-visual" :class="`metric-visual--${item.key}`">
-                                <strong>{{ dashboard ? item.value : '—' }}</strong>
+                                <strong>{{ item.value ?? '—' }}</strong>
                             </div>
                             <span>{{ item.label }}</span>
                         </div>
@@ -18,7 +18,7 @@
                     <div class="province-grid province-grid--network">
                         <button v-for="item in networkPlatforms" :key="item.code" type="button" class="province-card"
                             :class="{ 'is-error': item.linkStatus === 'offline', 'is-unavailable': item.linkStatus === 'unavailable' }"
-                            :aria-label="`${item.name}，${linkLabels[item.linkStatus]}`" @click="openDetail(item)">
+                            :aria-label="item.name + '，' + (linkLabels[item.linkStatus] ?? '状态未知')" @click="openDetail(item)">
                             <span :class="{ 'province-name--long': item.name?.length > 6 }">{{ item.name }}</span>
                             <i aria-hidden="true"></i>
                         </button>
@@ -30,7 +30,7 @@
                     <div class="metric-list metric-list--sharing">
                         <div v-for="(item, index) in sharingMetrics" :key="item.status" class="metric-item">
                             <div class="metric-visual" :class="`metric-visual--share-${index + 1}`">
-                                <strong>{{ dashboard ? item.value : '—' }}</strong>
+                                <strong>{{ item.value ?? '—' }}</strong>
                             </div>
                             <span class="sharing-legend">
                                 <span>{{ item.label }}</span>
@@ -41,7 +41,7 @@
                     <div class="province-grid province-grid--sharing">
                         <button v-for="item in sharingPlatforms" :key="item.code" type="button"
                             class="share-card" :class="`share-card--${item.shareStatus}`"
-                            :aria-label="`${item.name}，${shareLabels[item.shareStatus]}`" @click="openDetail(item)">
+                            :aria-label="item.name + '，' + (shareLabels[item.shareStatus] ?? '状态未知')" @click="openDetail(item)">
                             <i aria-hidden="true"></i><span :class="{ 'province-name--long': item.name?.length > 6 }">{{ item.name }}</span>
                         </button>
                     </div>
@@ -77,7 +77,7 @@
                     <div class="view-tabs" role="group" aria-label="展示方式">
                         <button v-for="mode in modes" :key="mode.key" type="button"
                             :aria-pressed="viewMode === mode.key" :class="{ 'is-active': viewMode === mode.key }"
-                            @click="switchView(mode.key)">{{ mode.label }}</button>
+                            @click="viewMode = mode.key">{{ mode.label }}</button>
                     </div>
                     <div v-show="viewMode === 'query'" class="query-dates" role="group" aria-label="选择共享日期">
                         <span aria-hidden="true">选择共享日期</span>
@@ -99,15 +99,18 @@
                         class="shared-chart" role="img" :aria-label="`${chart.title}柱状图`"></div>
                 </div>
 
-                <StatisticsTable v-show="viewMode === 'table'" :rows="dashboard?.statistics ?? []" />
-                <StatisticsTable v-show="viewMode === 'query'" query :rows="queryRows" :range-label="queryRangeLabel"
-                    :loading="queryLoading" :message="queryMessage" :failed="queryFailed" @retry="runQuery" />
+                <StatisticsTable v-show="viewMode === 'table'" :rows="statisticsRows" />
+                <StatisticsTable v-show="viewMode === 'query'" query :rows="hasQueryDates ? queryRows : statisticsRows"
+                    :range-label="hasQueryDates ? queryRangeLabel : '全部共享日期'"
+                    :loading="hasQueryDates ? queryLoading : pendingSources.has('statistics')"
+                    :message="hasQueryDates ? queryMessage : (failedSources.has('statistics') ? '共享数据加载失败' : '暂无共享数据')"
+                    :failed="hasQueryDates && queryFailed" @retry="runQuery" />
             </SharedBoardPanel>
         </main>
 
         <div v-if="loadError" class="board-error" role="status">
-            {{ dashboard ? '共享信息刷新失败，正在显示上次的数据' : '共享信息加载失败' }}
-            <button class="query-retry" type="button" @click="refresh">重试</button>
+            {{ hasData ? '部分共享信息加载或刷新失败' : '共享信息加载失败' }}
+            <button class="query-retry" type="button" @click="retryFailed">重试</button>
         </div>
 
         <dialog ref="detailDialog" class="detail-modal" aria-labelledby="platform-detail-title"
@@ -121,9 +124,9 @@
                 <dl>
                     <div><dt>省级追溯平台名称：</dt><dd>{{ detailPlatform.platformName || '—' }}</dd></div>
                     <div><dt>监测简称：</dt><dd>{{ detailPlatform.name }}</dd></div>
-                    <div><dt>网络链路状态：</dt><dd :class="`status-${detailPlatform.linkStatus}`">{{ linkLabels[detailPlatform.linkStatus] }}</dd></div>
-                    <div><dt>数据共享状态：</dt><dd :class="`status-${detailPlatform.shareStatus}`">{{ shareLabels[detailPlatform.shareStatus] }}</dd></div>
-                    <div><dt>最后共享时间：</dt><dd>{{ detailPlatform.lastUpdateTime || '—' }}</dd></div>
+                    <div><dt>网络链路状态：</dt><dd :class="`status-${detailPlatform.linkStatus}`">{{ linkLabels[detailPlatform.linkStatus] ?? '—' }}</dd></div>
+                    <div><dt>数据共享状态：</dt><dd :class="`status-${detailPlatform.shareStatus}`">{{ shareLabels[detailPlatform.shareStatus] ?? '—' }}</dd></div>
+                    <div><dt>最后共享时间：</dt><dd>{{ detailPlatform.lastSharedTime || '—' }}</dd></div>
                     <div><dt>诊断说明：</dt><dd>{{ detailPlatform.diagnostic || '—' }}</dd></div>
                 </dl>
             </section>
@@ -132,20 +135,32 @@
 </template>
 
 <script setup>
-import dayjs from 'dayjs';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 import DashboardHeader from '@/components/Business/DashboardHeader.vue';
 import { useDashboardCharts } from '@/components/Business/dashboard';
-import { getSharedDashboard, getSharedStatistics } from '@/y_api/sharedInfo';
+import { sharedInfoPolling } from '@/config/sharedInfo';
+import { getSharedActivities, getSharedOverview, getSharedStatistics } from '@/y_api/sharedInfo';
 import SharedBoardPanel from './SharedBoardPanel.vue';
 import StatisticsTable from './StatisticsTable.vue';
 import { chartOption } from './charts';
-import { linkLabels, preparePlatforms, shareLabels } from './platforms';
+import { linkLabels, shareLabels } from './platforms';
 
 const screen = ref(null);
-const dashboard = shallowRef(null);
-const loading = ref(true);
-const loadError = ref(false);
+const overview = shallowRef(null);
+const statistics = shallowRef(null);
+const activityItems = shallowRef(null);
+const statisticsRows = computed(() => statistics.value?.rows ?? []);
+const provinceStatistics = computed(() => statisticsRows.value.filter(row => !row.parentCode));
+const sources = {
+    overview: { data: overview, request: getSharedOverview },
+    statistics: { data: statistics, request: getSharedStatistics },
+    activities: { data: activityItems, request: getSharedActivities }
+};
+const pendingSources = reactive(new Set());
+const failedSources = reactive(new Set());
+const loading = computed(() => pendingSources.size > 0);
+const loadError = computed(() => failedSources.size > 0);
+const hasData = computed(() => Object.values(sources).some(source => source.data.value !== null));
 const expandedPanel = ref(null);
 const viewMode = ref('chart');
 const modes = [
@@ -167,24 +182,25 @@ const boardStyle = computed(() => Object.fromEntries(designPixels.map(value => [
     `--sb-${String(value).replace('.', '-')}`, `${value * scale.value}px`
 ])));
 
-const networkPlatforms = computed(() => dashboard.value?.platforms ?? []);
-const sharingPlatforms = computed(() => networkPlatforms.value.filter(item => item.linkStatus !== 'unavailable'));
-const activities = computed(() => dashboard.value?.activities.slice(0, 50) ?? []);
+const networkPlatforms = computed(() => overview.value?.network.platforms ?? []);
+const sharingPlatforms = computed(() => overview.value?.sharing.platforms ?? []);
+const activities = computed(() => activityItems.value?.slice(0, 50) ?? []);
 const scrollingActivities = computed(() => activities.value.length > 8 ? activities.value.concat(activities.value) : activities.value);
-const onlineCount = computed(() => sharingPlatforms.value.filter(item => item.linkStatus === 'online').length);
 const networkMetrics = computed(() => [
-    { key: 'total', label: '对接平台', value: sharingPlatforms.value.length },
-    { key: 'online', label: linkLabels.online, value: onlineCount.value },
-    { key: 'offline', label: linkLabels.offline, value: sharingPlatforms.value.length - onlineCount.value },
-    { key: 'unavailable', label: linkLabels.unavailable, value: networkPlatforms.value.length - sharingPlatforms.value.length }
+    { key: 'total', label: '对接平台', value: overview.value?.network.totalCount },
+    { key: 'online', label: linkLabels.online, value: overview.value?.network.normalCount },
+    { key: 'offline', label: linkLabels.offline, value: overview.value?.network.abnormalCount },
+    { key: 'unavailable', label: linkLabels.unavailable, value: overview.value?.network.noPlatformCount }
 ]);
 const sharingMetrics = computed(() => [
-    { status: 'normal', label: '绿色表示' }, { status: 'warning', label: '黄色表示' }, { status: 'danger', label: '红色表示' }
-].map(metric => ({ ...metric, value: sharingPlatforms.value.filter(item => item.shareStatus === metric.status).length })));
+    { status: 'normal', label: '绿色表示', value: overview.value?.sharing.normalCount },
+    { status: 'warning', label: '黄色表示', value: overview.value?.sharing.warningCount },
+    { status: 'danger', label: '红色表示', value: overview.value?.sharing.errorCount }
+]);
 
-const today = dayjs();
-const startDate = ref(today.startOf('month').format('YYYY-MM-DD'));
-const endDate = ref(today.endOf('month').format('YYYY-MM-DD'));
+const startDate = ref('');
+const endDate = ref('');
+const hasQueryDates = computed(() => Boolean(startDate.value || endDate.value));
 const queryRows = shallowRef([]);
 const queryRangeLabel = ref('');
 const queryMessage = ref('');
@@ -208,7 +224,7 @@ async function runQuery() {
     queryRangeLabel.value = `${start} — ${end}`;
     queryLoading.value = true;
     try {
-        const rows = await getSharedStatistics({ startDate: start, endDate: end });
+        const { rows } = await getSharedStatistics({ startDate: start, endDate: end });
         if (id !== queryId) return;
         queryRows.value = rows;
         queryMessage.value = rows.length ? '' : '所选日期范围暂无共享数据';
@@ -234,11 +250,6 @@ function openDatePicker(event) {
     }
 }
 
-function switchView(mode) {
-    viewMode.value = mode;
-    if (mode === 'query' && !queryLoading.value && !queryRows.value.length) runQuery();
-}
-
 function togglePanel(panel) {
     expandedPanel.value = expandedPanel.value === panel ? null : panel;
 }
@@ -252,45 +263,58 @@ async function openDetail(platform) {
 }
 
 let disposed = false;
-let refreshing = false;
-let refreshTimer;
-async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
+const pollTimers = {};
+
+async function refreshSource(key) {
+    if (pendingSources.has(key)) return;
+    const source = sources[key];
+    pendingSources.add(key);
     try {
-        const data = await getSharedDashboard();
+        const data = await source.request();
         if (disposed) return;
-        dashboard.value = { ...data, platforms: preparePlatforms(data.platforms) };
-        loadError.value = false;
+        source.data.value = data;
+        failedSources.delete(key);
     } catch {
-        if (!disposed) loadError.value = true;
+        if (!disposed) failedSources.add(key);
     } finally {
-        refreshing = false;
-        if (!disposed) loading.value = false;
+        pendingSources.delete(key);
     }
 }
 
-useDashboardCharts(screen, dashboard, charts.map(chart => [
+function retryFailed() {
+    failedSources.forEach(refreshSource);
+}
+
+function schedulePoll(key) {
+    pollTimers[key] = window.setTimeout(() => {
+        schedulePoll(key);
+        refreshSource(key);
+    }, sharedInfoPolling[key]());
+}
+
+useDashboardCharts(screen, statistics, charts.map(chart => [
     chart.element, data => {
         if (viewMode.value !== 'chart' || (expandedPanel.value && expandedPanel.value !== 'data')) return;
         const expanded = expandedPanel.value === 'data';
         const mockRows = expanded ? data.expandedChartRows : data.chartRows;
-        return chartOption(chart.title, chart.field, chart.colors, data.statistics, mockRows, expanded, scale.value);
+        return chartOption(chart.title, chart.field, chart.colors, provinceStatistics.value, mockRows, expanded, scale.value);
     }
 ]), [viewMode, expandedPanel, scale]);
 
 onMounted(() => {
     window.addEventListener('resize', updateScale);
     document.addEventListener('fullscreenchange', updateScale);
-    refresh();
-    refreshTimer = window.setInterval(refresh, 30000);
+    Object.keys(sources).forEach(key => {
+        refreshSource(key);
+        schedulePoll(key);
+    });
 });
 onBeforeUnmount(() => {
     disposed = true;
     queryId++;
     window.removeEventListener('resize', updateScale);
     document.removeEventListener('fullscreenchange', updateScale);
-    window.clearInterval(refreshTimer);
+    Object.values(pollTimers).forEach(timer => window.clearTimeout(timer));
 });
 </script>
 

@@ -56,6 +56,10 @@ export default ({ mode }) => defineConfig({
   server: {
     host: '0.0.0.0',
     proxy: {
+      '/api/admin/dashboard': {
+        target: 'http://192.168.0.253:8081',
+        changeOrigin: true
+      },
       '^/sys/(analyze/|sysRegion/queryMenu(?:\\?|$))': {
         target: 'http://10.0.51.3:7999',
         changeOrigin: true,
