@@ -1,12 +1,13 @@
 import axios from 'axios';
 import { localGet } from '@/utils';
-import { SHARED_INFO_API_BASE, USE_SHARED_INFO_MOCK } from '@/config/sharedInfo';
+import { SHARED_INFO_API_BASE } from '@/config/sharedInfo';
+import { isMockEnabled } from '@/router';
 import { getMockDashboard, getMockStatistics } from '@/views/sharedInfo/mock';
 import { preparePlatforms } from '@/views/sharedInfo/platforms';
 
 const linkStatuses = { NORMAL: 'online', ABNORMAL: 'offline', NO_PLATFORM: 'unavailable' };
 const shareStatuses = { NORMAL: 'normal', WARNING: 'warning', ERROR: 'danger', NO_PLATFORM: 'unavailable' };
-const mock = USE_SHARED_INFO_MOCK ? getMockDashboard() : null;
+const mock = getMockDashboard();
 
 async function request(path, body = {}) {
     const token = localGet('token');
@@ -41,7 +42,7 @@ function mockOverview() {
 }
 
 export async function getSharedOverview() {
-    if (mock) return mockOverview();
+    if (isMockEnabled()) return mockOverview();
     const { network, sharing } = await request('overview');
     const networkByCode = new Map(network.platforms.map(item => [item.provinceCode, item]));
     const sharingByCode = new Map(sharing.platforms.map(item => [item.provinceCode, item]));
@@ -90,7 +91,7 @@ function mapStatisticsRow(item, parentCode) {
 
 // 日期范围接收 YYYY-MM-DD。接口按起止日期全天查询。
 export async function getSharedStatistics(range) {
-    if (mock) {
+    if (isMockEnabled()) {
         const rows = getMockStatistics(range).map(item => ({
             ...item, rangeSubject: item.totalSubject, rangeBusiness: item.totalBusiness
         }));
@@ -111,7 +112,7 @@ export async function getSharedStatistics(range) {
 }
 
 export async function getSharedActivities() {
-    if (mock) return mock.activities;
+    if (isMockEnabled()) return mock.activities;
     const activities = await request('activities');
     return activities.map(item => ({
         platformName: item.provinceName,

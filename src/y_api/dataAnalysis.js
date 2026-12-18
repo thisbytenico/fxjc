@@ -1,5 +1,6 @@
 import ajax, { http } from '@/utils/ajax';
-import { DATA_ANALYSIS_API, USE_DATA_ANALYSIS_MOCK } from '@/config/dataAnalysis';
+import { DATA_ANALYSIS_API } from '@/config/dataAnalysis';
+import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const MOCK_MAP_REGION_NAMES = [
@@ -76,7 +77,7 @@ const waitForMock = (data) => new Promise(resolve => {
 });
 
 export const getDataAnalysisRegionalMock = region => {
-    if (!USE_DATA_ANALYSIS_MOCK) return null;
+    if (!isMockEnabled()) return null;
     if (region.current.level === 'country') return mockDashboard;
 
     const { count, rate, values, rank } = createRegionalMock(region);
@@ -122,7 +123,7 @@ export const getDataAnalysisRegionalMock = region => {
 };
 
 export const getDataAnalysisDashboard = () => {
-    if (USE_DATA_ANALYSIS_MOCK) return waitForMock(mockDashboard);
+    if (isMockEnabled()) return waitForMock(mockDashboard);
     return ajax.get({
         url: DATA_ANALYSIS_API.dashboard,
         data: {},
@@ -132,7 +133,7 @@ export const getDataAnalysisDashboard = () => {
 };
 
 export const getDataAnalysisRegion = ({ adcode, level, name, regionNames }) => {
-    if (USE_DATA_ANALYSIS_MOCK) {
+    if (isMockEnabled()) {
         return waitForMock({ adcode, level, values: mockRegionMapValues({ adcode, name, regionNames }) });
     }
     return ajax.get({

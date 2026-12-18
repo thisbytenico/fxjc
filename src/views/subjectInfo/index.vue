@@ -87,7 +87,6 @@
 import { computed, ref } from 'vue';
 import DashboardMap from '@/components/Business/DashboardMap.vue';
 import { formatNumber, useDashboardCharts, useRegionalDashboard } from '@/components/Business/dashboard';
-import { USE_SUBJECT_INFO_MOCK } from '@/config/subjectInfo';
 import { getSubjectInfoDashboard, resolveSubjectRegionCode } from '@/y_api/subjectInfo';
 import DashboardHeader from '@/components/Business/DashboardHeader.vue';
 import DashboardPanel from '@/components/Business/DashboardPanel.vue';
@@ -99,7 +98,6 @@ const industryChart = ref(null);
 const registrationChart = ref(null);
 const trendChart = ref(null);
 const rankingChart = ref(null);
-const resolveRegionCode = USE_SUBJECT_INFO_MOCK ? null : resolveSubjectRegionCode;
 const growthDescription = computed(() => {
     const rate = dashboard.value?.registrationTrend?.growthRate;
     if (rate > 0) return '增长';
@@ -111,6 +109,7 @@ const growthPercent = computed(() => {
 });
 const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange } =
     useRegionalDashboard(getSubjectInfoDashboard, '主体信息加载失败');
+const resolveRegionCode = computed(() => nationalDashboard.value?.isMock ? null : resolveSubjectRegionCode);
 const hasTrend = computed(() => dashboard.value?.registrationTrend?.points.length > 0);
 
 const chartConfigs = [

@@ -1,8 +1,6 @@
 import ajax from '@/utils/ajax';
-import {
-    MONITORING_DASHBOARD_API,
-    USE_MONITORING_DASHBOARD_MOCK
-} from '@/config/monitoringDashboard';
+import { MONITORING_DASHBOARD_API } from '@/config/monitoringDashboard';
+import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const REGION_NAMES = [
@@ -95,7 +93,7 @@ const mockResponse = data => new Promise(resolve => {
 });
 
 export const getMonitoringRegionalMock = region => {
-    if (!USE_MONITORING_DASHBOARD_MOCK) return null;
+    if (!isMockEnabled()) return null;
     if (region.current.level === 'country') return mockDashboard;
 
     const { count, rate, values, rank } = createRegionalMock(region);
@@ -122,7 +120,7 @@ export const getMonitoringRegionalMock = region => {
 };
 
 export const getMonitoringDashboard = () => {
-    if (USE_MONITORING_DASHBOARD_MOCK) return mockResponse(mockDashboard);
+    if (isMockEnabled()) return mockResponse(mockDashboard);
     return ajax.get({
         url: MONITORING_DASHBOARD_API.dashboard,
         data: {},
@@ -132,7 +130,7 @@ export const getMonitoringDashboard = () => {
 };
 
 export const getMonitoringRegion = ({ adcode, level, name, regionNames }) => {
-    if (USE_MONITORING_DASHBOARD_MOCK) {
+    if (isMockEnabled()) {
         return mockResponse({ adcode, level, name, values: mockRegionMapValues({ adcode, name, regionNames }) });
     }
     return ajax.get({

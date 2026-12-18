@@ -1,5 +1,6 @@
-import { SUBJECT_INFO_API, USE_SUBJECT_INFO_MOCK } from '@/config/subjectInfo';
+import { SUBJECT_INFO_API } from '@/config/subjectInfo';
 import { getRegionParams, getCounts, getAreaCounts, getMapValues } from './regionalAnalysis';
+import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 export { resolveRegionCode as resolveSubjectRegionCode } from './regionalAnalysis';
@@ -97,7 +98,7 @@ const getRegistrationTrend = async params => {
 };
 
 export const getSubjectInfoDashboard = async region => {
-    if (USE_SUBJECT_INFO_MOCK) return mockDashboard(region);
+    if (isMockEnabled()) return { ...mockDashboard(region), isMock: true };
 
     const params = getRegionParams(region);
     const [overview, certifications, registrationTrend, { ranking: regionalRanking }] = await Promise.all([

@@ -2,16 +2,20 @@
     <header class="dashboard-header">
         <h1>国家农产品质量安全追溯管理信息平台—分析决策</h1>
         <nav aria-label="分析决策导航">
-            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'subjectInfo' }">主体信息</RouterLink>
-            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'businessInfo' }">业务信息</RouterLink>
-            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'sharedInfo' }">共享信息</RouterLink>
+            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'subjectInfo', query }">主体信息</RouterLink>
+            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'businessInfo', query }">业务信息</RouterLink>
+            <RouterLink class="nav-item" active-class="is-active" :to="{ name: 'sharedInfo', query }">共享信息</RouterLink>
         </nav>
         <FullscreenButton class="screen-expand" :target="target" :label="label" />
     </header>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import FullscreenButton from './FullscreenButton.vue';
+import { isMockEnabled } from '@/router';
+
+const query = computed(() => isMockEnabled() ? { mock: '1' } : {});
 
 defineProps({
     target: { type: Object, default: null },

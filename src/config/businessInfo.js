@@ -1,6 +1,5 @@
 import { REGIONAL_API_BASE } from './regionalApi';
 
-export const USE_BUSINESS_INFO_MOCK = import.meta.env.VITE_USE_BUSINESS_INFO_MOCK !== 'false';
 export const BUSINESS_INFO_API = {
     area: `${REGIONAL_API_BASE}/analyze/getBusinessInfoArea`,
     overview: `${REGIONAL_API_BASE}/analyze/getBusinessInfo`,

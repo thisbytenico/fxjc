@@ -1,5 +1,6 @@
 import ajax from '@/utils/ajax';
-import { REGULATORY_API, USE_REGULATORY_MOCK } from '@/config/regulatory';
+import { REGULATORY_API } from '@/config/regulatory';
+import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const REGION_NAMES = [
@@ -157,7 +158,7 @@ const mockResponse = data => new Promise(resolve => {
 });
 
 export const getRegulatoryRegionalMock = region => {
-    if (!USE_REGULATORY_MOCK) return null;
+    if (!isMockEnabled()) return null;
     if (region.current.level === 'country') return mockDashboard;
 
     const { count, rate, values, rank } = createRegionalMock(region);
@@ -188,7 +189,7 @@ export const getRegulatoryRegionalMock = region => {
 };
 
 export const getRegulatoryDashboard = () => {
-    if (USE_REGULATORY_MOCK) return mockResponse(mockDashboard);
+    if (isMockEnabled()) return mockResponse(mockDashboard);
     return ajax.get({
         url: REGULATORY_API.dashboard,
         data: {},
@@ -198,7 +199,7 @@ export const getRegulatoryDashboard = () => {
 };
 
 export const getRegulatoryRegion = ({ adcode, level, name, regionNames }) => {
-    if (USE_REGULATORY_MOCK) {
+    if (isMockEnabled()) {
         return mockResponse({ adcode, level, name, values: mockRegionMapValues({ adcode, name, regionNames }) });
     }
     return ajax.get({

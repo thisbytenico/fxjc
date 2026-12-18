@@ -49,7 +49,7 @@
                         {{breadcrumbsName}} (热更新测试)
                     </div> -->
                     <ElConfigProvider :locale="locale">
-                        <router-view />
+                        <router-view :key="mockModeKey" />
                     </ElConfigProvider>
                 </div>
                 <!-- <Footer /> -->
@@ -61,7 +61,7 @@
                     element-loading-text="处理中请稍候...">
             <!-- <router-view  /> -->
             <ElConfigProvider :locale="locale">
-                        <router-view />
+                        <router-view :key="mockModeKey" />
              </ElConfigProvider>
         </el-container>
     </div>
@@ -72,6 +72,7 @@ import { onUnmounted, reactive, computed, ref,onMounted } from 'vue';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
 import { START_LOCATION, useRouter, useRoute } from 'vue-router';
+import { isMockEnabled } from '@/router';
 import { pathMap, localGet } from '@/utils';
 import { useStore } from 'vuex';
 import { ElConfigProvider } from 'element-plus';
@@ -92,6 +93,7 @@ export default {
         const noMenu = ['/login'];
         const router = useRouter();
         const route = useRoute();
+        const mockModeKey = computed(() => isMockEnabled() ? 'mock' : 'live');
         const showMenu = computed(() => router.currentRoute.value !== START_LOCATION && !noMenu.includes(route.path));
         // console.log('route.meta.breadcrumbsName',route.meta)
         const breadcrumbsName = computed(() => route.meta.breadcrumbsName);
@@ -171,6 +173,7 @@ export default {
             g_loading,
             locale,
             route,
+            mockModeKey,
             breadcrumbsName,
             isDashboard,
             menuSelect

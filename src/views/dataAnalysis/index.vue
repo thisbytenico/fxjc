@@ -150,11 +150,11 @@ import {
 } from '@/y_api/dataAnalysis';
 import { createRegionalMock } from '@/y_api/regionalMock';
 import { BUSINESS_MAP_BORDER, BUSINESS_MAP_COLORS } from '@/config/businessMap';
-import { SHOW_CHINA_MAP_NINE_DASH_LINE, USE_DATA_ANALYSIS_MOCK, USE_DATA_ANALYSIS_SUBJECT_MOCK } from '@/config/dataAnalysis';
+import { SHOW_CHINA_MAP_NINE_DASH_LINE } from '@/config/dataAnalysis';
+import { isMockEnabled } from '@/router';
 
 const CHART_COLORS = ['#31d3ae', '#f19a42', '#2faeea', '#f8ef51', '#51dce6'];
 const SUBJECT_PIE_CENTER = ['62%', '52%'];
-const MOCK_SUBJECT_PANELS = USE_DATA_ANALYSIS_MOCK || USE_DATA_ANALYSIS_SUBJECT_MOCK;
 const SUBJECT_ANALYSIS_MOCK = {
     info: { total: 627828, recentActive: 9384, activeRate: 93 },
     industry: [
@@ -186,10 +186,11 @@ export default {
     name: 'DataAnalysis',
     components: { RegionDrilldownMap },
     setup() {
+        const mockSubjectPanels = isMockEnabled();
         const dashboard = shallowRef(null);
         const loading = ref(true);
         const errorMessage = ref('');
-        const subjectMock = MOCK_SUBJECT_PANELS ? SUBJECT_ANALYSIS_MOCK : null;
+        const subjectMock = mockSubjectPanels ? SUBJECT_ANALYSIS_MOCK : null;
         const subjectInfo = ref(subjectMock?.info ?? null);
         const subjectIndustry = ref(subjectMock?.industry ?? null);
         const subjectIndustryFailed = ref(false);
@@ -335,7 +336,7 @@ export default {
                 dashboard.value = data;
                 renderDashboardCharts(data, region.current.level !== 'country');
             }
-            if (MOCK_SUBJECT_PANELS) updateSubjectMock(region);
+            if (mockSubjectPanels) updateSubjectMock(region);
             else loadRegionAnalysis(region.routes);
         };
 
@@ -485,7 +486,7 @@ export default {
         };
 
         onMounted(async () => {
-            if (!MOCK_SUBJECT_PANELS) loadRegionAnalysis([]);
+            if (!mockSubjectPanels) loadRegionAnalysis([]);
             try {
                 const data = await getDataAnalysisDashboard();
                 if (destroyed) return;

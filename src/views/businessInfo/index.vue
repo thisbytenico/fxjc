@@ -51,10 +51,10 @@
                     :dashboard="area"
                     :appearance="mapAppearance"
                     :load-region-data="loadMapRegion"
-                    :resolve-region-code="USE_BUSINESS_INFO_MOCK ? null : resolveRegionCode"
+                    :resolve-region-code="useMock ? null : resolveRegionCode"
                     :error-message="loadError || areaError"
                     aria-label="全国业务数据分布地图，点击行政区可下钻"
-                    :value-label="USE_BUSINESS_INFO_MOCK ? '业务数量' : rankingMetric.label"
+                    :value-label="useMock ? '业务数量' : rankingMetric.label"
                     value-unit=""
                     loading-message="业务信息加载中…"
                     @route-change="handleMapRouteChange"
@@ -106,7 +106,7 @@ import DashboardMap from '@/components/Business/DashboardMap.vue';
 import DashboardPanel from '@/components/Business/DashboardPanel.vue';
 import { rankingOption } from '@/components/Business/chartOptions';
 import { formatNumber, useDashboardCharts, useRegionalDashboard } from '@/components/Business/dashboard';
-import { BUSINESS_INDUSTRIES, USE_BUSINESS_INFO_MOCK } from '@/config/businessInfo';
+import { BUSINESS_INDUSTRIES } from '@/config/businessInfo';
 import { getBusinessArea, getBusinessInfoDashboard, getBusinessProducts } from '@/y_api/businessInfo';
 import { resolveRegionCode } from '@/y_api/regionalAnalysis';
 import { formatRankingRegion, industryLegendColors, industryPieOption, printRankingOption, productOption } from './charts';
@@ -150,6 +150,7 @@ const loadDashboard = region => getBusinessInfoDashboard(region, {
 });
 const { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange } =
     useRegionalDashboard(loadDashboard, '业务信息加载失败');
+const useMock = computed(() => nationalDashboard.value?.isMock === true);
 
 const useFilteredStats = (filter, load) => {
     const stats = shallowRef(null);
@@ -174,7 +175,7 @@ for (const panel of productPanels) {
     const { key, filter } = panel;
     const { stats, error } = useFilteredStats(filter, (data, industryType) => {
         const metric = data[key];
-        if (USE_BUSINESS_INFO_MOCK) {
+        if (data.isMock) {
             return { total: metric.total, products: metric.productsByIndustry[industryType] };
         }
         return industryType === metric.industryType ? metric : getBusinessProducts(data.region, key, industryType);
@@ -184,7 +185,7 @@ for (const panel of productPanels) {
 }
 
 const { stats: area, error: areaError } = useFilteredStats(rankingMetric, (data, metric) => {
-    if (USE_BUSINESS_INFO_MOCK) return { map: data.map, regionalRanking: data[metric.key] };
+    if (data.isMock) return { map: data.map, regionalRanking: data[metric.key] };
     return metric.type === data.type ? data : getBusinessArea(data.region, metric.type);
 });
 const rankingRows = computed(() => area.value?.regionalRanking ?? []);

@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+
 export const LAYOUT_ASSETS = () => import('@/layouts/assets/index.vue');
 
 const router = createRouter({
@@ -137,6 +138,16 @@ const router = createRouter({
       component: () => import(/* webpackChunkName: "vipmanage" */ '../views/weightManage/index.vue')
     }
   ]
+})
+
+export function isMockEnabled() {
+  return router.currentRoute.value.query.mock === '1'
+}
+
+router.beforeEach((to, from) => {
+  if (from.query.mock === '1' && to.path !== from.path && to.query.mock === undefined) {
+    return { path: to.path, query: { ...to.query, mock: '1' }, hash: to.hash }
+  }
 })
 
 export default router

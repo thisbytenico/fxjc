@@ -1,5 +1,6 @@
-import { BUSINESS_INDUSTRIES, BUSINESS_INFO_API, USE_BUSINESS_INFO_MOCK } from '@/config/businessInfo';
+import { BUSINESS_INDUSTRIES, BUSINESS_INFO_API } from '@/config/businessInfo';
 import { countRows, getAreaCounts, getCounts, getMapValues, getRegionParams } from './regionalAnalysis';
+import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const counts = (names, values) => names.map((name, index) => ({ name, value: values[index] }));
@@ -102,7 +103,7 @@ export const getBusinessProducts = async (region, key, industryType = 'all') => 
 };
 
 export const getBusinessInfoDashboard = async (region, filters = {}) => {
-    if (USE_BUSINESS_INFO_MOCK) return mockDashboard(region);
+    if (isMockEnabled()) return { ...mockDashboard(region), isMock: true };
 
     const params = getRegionParams(region);
     const [overview, printed, certificates, area, traceProducts, scanQueries] = await Promise.all([

@@ -1,5 +1,6 @@
 import ajax from '@/utils/ajax';
-import { ENFORCEMENT_API, USE_ENFORCEMENT_MOCK } from '@/config/enforcement';
+import { ENFORCEMENT_API } from '@/config/enforcement';
+import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
 
 const taskDate = '2026-04-17';
@@ -56,7 +57,7 @@ const request = async (url, data) => {
 };
 
 export const getEnforcementRegionalMock = region => {
-    if (!USE_ENFORCEMENT_MOCK) return null;
+    if (!isMockEnabled()) return null;
     if (region.current.level === 'country') return mockDashboard;
 
     const { count, values, seed } = createRegionalMock(region);
@@ -86,12 +87,12 @@ export const getEnforcementRegionalMock = region => {
     };
 };
 
-export const getEnforcementDashboard = () => USE_ENFORCEMENT_MOCK
+export const getEnforcementDashboard = () => isMockEnabled()
     ? Promise.resolve(mockDashboard)
     : request(ENFORCEMENT_API.dashboard, {});
 
 export const getEnforcementRegion = ({ adcode, level, name, regionNames }) => {
-    if (!USE_ENFORCEMENT_MOCK) return request(ENFORCEMENT_API.region, { adcode, level, name });
+    if (!isMockEnabled()) return request(ENFORCEMENT_API.region, { adcode, level, name });
 
     return Promise.resolve({ values: mockRegionMapValues({ adcode, name, regionNames }) });
 };
