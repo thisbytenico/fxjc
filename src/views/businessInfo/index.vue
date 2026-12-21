@@ -3,10 +3,10 @@
         <DashboardHeader :target="screen" label="业务信息大屏" />
 
         <main class="business-grid">
-            <DashboardPanel title="主体基本情况" class="overview-panel">
+            <DashboardPanel title="业务基本情况" class="overview-panel">
                 <div class="panel-body business-panel-body overview-body">
                     <div class="dashboard-total">
-                        <span>主体总数(家)</span>
+                        <span>业务总数(家)</span>
                         <strong>{{ formatNumber(sections.overview?.data?.total) }}</strong>
                     </div>
                     <p v-if="sections.overview?.error" class="dashboard-section-status" role="alert">{{ sections.overview.error }}</p>
