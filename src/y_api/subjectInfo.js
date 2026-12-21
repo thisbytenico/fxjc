@@ -1,9 +1,7 @@
 import { SUBJECT_INFO_API } from '@/config/subjectInfo';
-import { getRegionParams, getCounts, getAreaCounts, getMapValues } from './regionalAnalysis';
+import { getRegionParams, getCounts, getAreaCounts } from './regionalAnalysis';
 import { isMockEnabled } from '@/router';
 import { createRegionalMock, mockRegionMapValues } from './regionalMock';
-
-export { resolveRegionCode as resolveSubjectRegionCode } from './regionalAnalysis';
 
 const provinceCounts = {
     北京: 18000, 天津: 3200, 河北: 2500, 山西: 8600, 内蒙古: 302000, 吉林: 148000,
@@ -97,32 +95,38 @@ const getRegistrationTrend = async params => {
     return { points, growthRate: Number.isFinite(rate) ? rate : null };
 };
 
-export const getSubjectInfoDashboard = async region => {
-    if (isMockEnabled()) return { ...mockDashboard(region), isMock: true };
+export const getSubjectInfoRequests = region => {
+    if (isMockEnabled()) {
+        const { overview, certifications, registrationTrend, regionalRanking, map } = mockDashboard(region);
+        return {
+            overview: () => overview,
+            certifications: () => certifications,
+            registrationTrend: () => registrationTrend,
+            area: () => ({ ranking: regionalRanking, map })
+        };
+    }
 
     const params = getRegionParams(region);
-    const [overview, certifications, registrationTrend, { ranking: regionalRanking }] = await Promise.all([
-        getCounts(SUBJECT_INFO_API.overview, params, '主体基本情况'),
-        getCounts(SUBJECT_INFO_API.certifications, params, '认证主体情况'),
-        getRegistrationTrend(params).catch(() => null),
-        getAreaCounts(region, params, SUBJECT_INFO_API.area, '主体地区排行')
-    ]);
-    const total = Number(overview.all ?? 0);
-    const types = collectCounts(certifications, {
-        nssp: '绿色食品',
-        yjcp: '有机产品',
-        mtyxncp: '名特优新食品',
-        lhnygf: '良好农业规范(GAP)认证'
-    });
     return {
-        overview: {
-            total,
-            industries: collectCounts(overview, { planting: '种植业相关', husbandry: '畜牧业相关', fishery: '渔业相关' }),
-            registrationTypes: collectCounts(overview, { enterprise: '企业', cooperative: '农民专业合作社', naturalPerson: '自然人' })
+        overview: async () => {
+            const data = await getCounts(SUBJECT_INFO_API.overview, params, '主体基本情况');
+            return {
+                total: Number(data.all ?? 0),
+                industries: collectCounts(data, { planting: '种植业相关', husbandry: '畜牧业相关', fishery: '渔业相关' }),
+                registrationTypes: collectCounts(data, { enterprise: '企业', cooperative: '农民专业合作社', naturalPerson: '自然人' })
+            };
         },
-        certifications: { total: types.reduce((sum, item) => sum + item.value, 0), types },
-        registrationTrend,
-        regionalRanking,
-        map: { values: getMapValues(region, regionalRanking, total) }
+        certifications: async () => {
+            const data = await getCounts(SUBJECT_INFO_API.certifications, params, '认证主体情况');
+            const types = collectCounts(data, {
+                nssp: '绿色食品',
+                yjcp: '有机产品',
+                mtyxncp: '名特优新食品',
+                lhnygf: '良好农业规范(GAP)认证'
+            });
+            return { total: types.reduce((sum, item) => sum + item.value, 0), types };
+        },
+        registrationTrend: () => getRegistrationTrend(params),
+        area: () => getAreaCounts(region, params, SUBJECT_INFO_API.area, '主体地区排行')
     };
 };

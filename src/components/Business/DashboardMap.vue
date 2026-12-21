@@ -1,10 +1,7 @@
 <template>
-    <div class="dashboard-map">
+    <div class="dashboard-map" :class="{ 'is-unavailable': loading || errorMessage }">
         <RegionDrilldownMap
-            v-if="national"
-            :data="national.map.values"
-            :current-data="dashboard?.map.values"
-            :load-region-data="loadRegionData"
+            :current-data="values"
             :resolve-region-code="resolveRegionCode"
             max-level="city"
             :colors="mapColors"
@@ -22,9 +19,9 @@
                 {{ formatNumber(tick.value) }}
             </span>
         </div>
-        <div v-if="!dashboard" class="dashboard-status">
+        <div v-if="errorMessage || loading" class="dashboard-status">
             <p :role="errorMessage ? 'alert' : 'status'">{{ errorMessage || loadingMessage }}</p>
-            <button v-if="errorMessage && !national" type="button" @click="$emit('retry')">重试</button>
+            <button v-if="errorMessage" type="button" @click="$emit('retry')">重试</button>
         </div>
     </div>
 </template>
@@ -35,9 +32,8 @@ import RegionDrilldownMap from './RegionDrilldownMap.vue';
 import { formatNumber } from './dashboard';
 
 const props = defineProps({
-    national: { type: Object, default: null },
-    dashboard: { type: Object, default: null },
-    loadRegionData: { type: Function, required: true },
+    values: { type: Array, default: () => [] },
+    loading: { type: Boolean, default: false },
     resolveRegionCode: { type: Function, default: null },
     errorMessage: { type: String, default: '' },
     loadingMessage: { type: String, required: true },
@@ -79,8 +75,7 @@ const defaultAppearance = {
 
 const mapAppearance = computed(() => ({ ...defaultAppearance, ...props.appearance }));
 const mapLegend = computed(() => {
-    const values = props.dashboard?.map.values ?? [];
-    const max = values.reduce((highest, item) => Math.max(highest, item.value), 0);
+    const max = props.values.reduce((highest, item) => Math.max(highest, item.value), 0);
     if (!max) return [];
     return [0, 20, 40, 100].map(position => ({
         position,
@@ -98,6 +93,8 @@ const mapLegend = computed(() => {
     min-width: 0;
     min-height: 0;
 }
+
+.dashboard-map.is-unavailable :deep(.map-chart) { pointer-events: none; }
 
 .dashboard-map :deep(.map-location) {
     top: var(--dashboard-map-location-top, .85em);
@@ -146,7 +143,6 @@ const mapLegend = computed(() => {
     position: absolute;
     inset: 0;
     z-index: 3;
-    background: rgba(4, 19, 44, .85);
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -156,9 +152,14 @@ const mapLegend = computed(() => {
     padding: 2em;
     color: #d4e9fb;
     text-align: center;
+    pointer-events: none;
 }
 
-.dashboard-status p { margin: 0; }
+.dashboard-status p {
+    margin: 0;
+    padding: .4em .75em;
+    background: rgba(4, 19, 44, .85);
+}
 .dashboard-status button {
     padding: .3em 1em;
     border: 1px solid #449ad5;
@@ -166,5 +167,6 @@ const mapLegend = computed(() => {
     background: #174b85;
     font: inherit;
     cursor: pointer;
+    pointer-events: auto;
 }
 </style>

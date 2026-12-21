@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, shallowReactive, shallowRef, watch } from 'vue';
 import * as echarts from 'echarts';
 import './dashboard.css';
 
@@ -7,57 +7,59 @@ const numberFormat = new Intl.NumberFormat('zh-CN');
 
 export const formatNumber = value => value == null ? '—' : numberFormat.format(value);
 
-export const useRegionalDashboard = (getDashboard, errorText) => {
-    const nationalDashboard = shallowRef(null);
-    const dashboard = shallowRef(null);
-    const loading = ref(true);
-    const loadError = ref('');
+export const useRegionalDashboard = (getRequests, filters = {}) => {
+    const active = shallowRef(null);
     const regions = new Map();
     let disposed = false;
 
-    const loadNationalDashboard = async () => {
-        loadError.value = '';
-        loading.value = true;
+    const loadSection = async (entry, key) => {
+        const { requests, sections } = entry;
+        const selection = filters[key]?.value;
+        const pending = { selection };
+        sections[key] = pending;
         try {
-            const data = await getDashboard(country);
-            if (disposed) return;
-            nationalDashboard.value = data;
-            dashboard.value = data;
+            const data = await requests[key](selection);
+            if (!disposed && sections[key] === pending) sections[key] = { selection, data };
         } catch (error) {
-            loadError.value = error.message || errorText;
-        } finally {
-            loading.value = false;
+            if (!disposed && sections[key] === pending) {
+                sections[key] = { selection, error: error?.message || '数据加载失败' };
+            }
         }
     };
 
-    const regionKey = ({ level, adcode, name }) => `${level}:${adcode || name}`;
-    const loadMapRegion = async region => {
-        const key = regionKey(region);
+    const selectRegion = region => {
+        const { level, adcode, name } = region;
+        const key = `${level}:${adcode || name}`;
         if (!regions.has(key)) {
-            const entry = {
-                request: getDashboard(region).then(data => {
-                    entry.data = data;
-                    return data;
-                }).catch(error => {
-                    regions.delete(key);
-                    throw error;
-                })
-            };
-            regions.set(key, entry);
+            regions.set(key, { region, requests: getRequests(region), sections: shallowReactive({}) });
         }
-        const data = await regions.get(key).request;
-        return data.map.values;
+        const entry = regions.get(key);
+        if (active.value === entry) return;
+        active.value = entry;
+        for (const key of Object.keys(entry.requests)) {
+            const section = entry.sections[key];
+            if (!section || section.error || section.selection !== filters[key]?.value) loadSection(entry, key);
+        }
     };
 
-    const handleMapRouteChange = ({ current }) => {
-        const data = current.level === 'country' ? nationalDashboard.value : regions.get(regionKey(current))?.data;
-        if (data) dashboard.value = data;
-    };
+    for (const [key, filter] of Object.entries(filters)) {
+        watch(filter, () => {
+            const entry = active.value;
+            if (entry && entry.sections[key]?.selection !== filter.value) loadSection(entry, key);
+        });
+    }
 
-    onMounted(loadNationalDashboard);
+    onMounted(() => selectRegion(country));
     onBeforeUnmount(() => { disposed = true; });
 
-    return { nationalDashboard, dashboard, loading, loadError, loadNationalDashboard, loadMapRegion, handleMapRouteChange };
+    return {
+        region: computed(() => active.value?.region ?? country),
+        sections: computed(() => ({ ...active.value?.sections })),
+        handleMapRouteChange: ({ current, routes, regionNames }) => {
+            selectRegion(current.level === 'country' ? country : { ...current, routes, regionNames });
+        },
+        retrySection: key => loadSection(active.value, key)
+    };
 };
 
 export const useDashboardCharts = (screen, dashboard, chartConfigs, filterSources = []) => {
@@ -73,8 +75,11 @@ export const useDashboardCharts = (screen, dashboard, chartConfigs, filterSource
             if (!container?.clientWidth || !container.clientHeight) continue;
 
             const chartOption = option(dashboard.value, scale, container.clientWidth, container.clientHeight);
-            if (!chartOption) continue;
             let chart = charts.get(container);
+            if (!chartOption) {
+                chart?.clear();
+                continue;
+            }
             if (chart) chart.resize();
             else {
                 chart = echarts.init(container);

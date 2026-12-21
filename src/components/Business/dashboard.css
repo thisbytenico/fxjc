@@ -73,6 +73,12 @@
     min-height: 0;
 }
 
+:where(.dashboard-screen) .dashboard-section-status {
+    margin: .6em 0;
+    color: #c0cbd9;
+    text-align: center;
+}
+
 :where(.dashboard-screen) .ranking-body {
     padding-top: clamp(13px, 1.57vh, 22px);
     padding-bottom: .9em;

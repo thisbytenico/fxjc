@@ -85,47 +85,58 @@ const printStats = data => ({
     ranking: countRows(data).sort((left, right) => right.value - left.value).slice(0, 3)
 });
 
-export const getBusinessArea = async (region, type = '1') => {
+const getBusinessArea = async (region, type = '1') => {
     const params = { ...getRegionParams(region), type };
     const { ranking, total } = await getAreaCounts(region, params, BUSINESS_INFO_API.area, '业务数据地区排行');
     return {
-        type,
         regionalRanking: ranking,
         map: { values: getMapValues(region, ranking, total) }
     };
 };
 
-export const getBusinessProducts = async (region, key, industryType = 'all') => {
+const getBusinessProducts = async (region, key, industryType = 'all') => {
     const params = { ...getRegionParams(region), industryType };
     const label = key === 'traceProducts' ? '追溯产品情况' : '扫码查询情况';
     const data = await getCounts(BUSINESS_INFO_API[key], params, label);
-    return { industryType, total: Number(data.all ?? 0), products: countRows(data) };
+    return { total: Number(data.all ?? 0), products: countRows(data) };
 };
 
-export const getBusinessInfoDashboard = async (region, filters = {}) => {
-    if (isMockEnabled()) return { ...mockDashboard(region), isMock: true };
+export const getBusinessInfoRequests = region => {
+    if (isMockEnabled()) {
+        const data = mockDashboard(region);
+        const products = (key, industry) => ({
+            total: data[key].total,
+            products: data[key].productsByIndustry[industry]
+        });
+        return {
+            overview: () => data.overview,
+            printed: () => data.labels.printed,
+            certificates: () => data.labels.certificates,
+            area: type => ({
+                map: data.map,
+                regionalRanking: type === '2' ? data.stockMovementRanking : data.regionalRanking
+            }),
+            traceProducts: industry => products('traceProducts', industry),
+            scanQueries: industry => products('scanQueries', industry)
+        };
+    }
 
     const params = getRegionParams(region);
-    const [overview, printed, certificates, area, traceProducts, scanQueries] = await Promise.all([
-        getCounts(BUSINESS_INFO_API.overview, params, '主体基本情况'),
-        getCounts(BUSINESS_INFO_API.printed, params, '打印追溯标识'),
-        getCounts(BUSINESS_INFO_API.certificates, params, '打印承诺达标合格证'),
-        getBusinessArea(region, filters.type),
-        getBusinessProducts(region, 'traceProducts', filters.traceProducts),
-        getBusinessProducts(region, 'scanQueries', filters.scanQueries)
-    ]);
     return {
-        region,
-        overview: {
-            total: Number(overview.all ?? 0),
-            industries: BUSINESS_INDUSTRIES.filter(({ key }) => key !== 'all').map(({ key, label }) => ({
-                name: label + '行业相关',
-                value: Number(overview[key] ?? 0)
-            }))
+        overview: async () => {
+            const data = await getCounts(BUSINESS_INFO_API.overview, params, '主体基本情况');
+            return {
+                total: Number(data.all ?? 0),
+                industries: BUSINESS_INDUSTRIES.filter(({ key }) => key !== 'all').map(({ key, label }) => ({
+                    name: label + '行业相关',
+                    value: Number(data[key] ?? 0)
+                }))
+            };
         },
-        labels: { printed: printStats(printed), certificates: printStats(certificates) },
-        traceProducts,
-        scanQueries,
-        ...area
+        printed: () => getCounts(BUSINESS_INFO_API.printed, params, '打印追溯标识').then(printStats),
+        certificates: () => getCounts(BUSINESS_INFO_API.certificates, params, '打印承诺达标合格证').then(printStats),
+        area: type => getBusinessArea(region, type),
+        traceProducts: industry => getBusinessProducts(region, 'traceProducts', industry),
+        scanQueries: industry => getBusinessProducts(region, 'scanQueries', industry)
     };
 };
